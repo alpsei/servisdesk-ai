@@ -266,8 +266,8 @@ Sentetik müşteri/servis verisi serbesttir; gerçek kişisel veri, gerçek paro
 
 | Veri | Asgari | Gerekli çeşitlilik |
 |---|---|---|
-| Cihaz modeli | 10 | ≥ 2 DDR4 SO-DIMM dizüstü (biri 2 boş yuvalı, azami 32 GB); ≥ 2 DDR5 cihaz; ≥ 1 masaüstü/anakart (soket, chipset, destek listesi, BIOS); ≥ 1 **eksik verili** cihaz (belirsiz kararı için); ≥ 1 GPU yükseltilemez dizüstü; ≥ 1 GPU'ya uygun masaüstü; SATA-only ve NVMe destekli cihazlar |
-| Ürün | 40 | RAM ≥ 12; SSD ≥ 10 (SATA 2.5″, M.2 SATA, M.2 NVMe); CPU ≥ 8; GPU ≥ 6; diğer ≥ 4; stok çeşitleri 0, 1, 2, 5, ≥ 10; kombinasyon toplamı tam 5.000,00 TL ve 5.001,00 TL olan çiftler; bazı alanlar bilinçli `null` |
+| Cihaz modeli | 10 | 7 dizüstü + 3 masaüstü: DDR4 SO-DIMM dizüstü (biri 2 boş yuvalı, azami 32 GB); DDR5 dizüstüler (biri farklı frekans senaryosu için); yalnız SATA depolamalı cihaz; belleği tamamen lehimli cihaz; yalnız M.2 2242 yuvalı cihaz; **bilerek eksik verili** cihaz (belirsiz kararı için); 3 masaüstü (soket, güç kaynağı, kasa ve kurulu BIOS bilgisiyle; CPU ve GPU uyumlu/uyumsuz senaryoları) |
+| Ürün | 40 | **RAM 14 · SSD 12 · CPU 7 · GPU 7** (başka kategori yok): RAM (DDR4/DDR5 × DIMM/SO-DIMM × 8/16/32 GB, bir kit, bir bilerek eksik); SSD (SATA 2.5″, M.2 SATA, M.2 NVMe 2230/2242/2280); CPU (dört farklı soket; BIOS gerektirenler); GPU (uzunluk/güç/konnektör değişken; biri konnektör bilgisi `null`); stok çeşitleri 0, 1, 2 ve 3–8; kombinasyon toplamı tam 5.000,00 TL ve 5.001,00 TL olan çiftler; bazı alanlar bilinçli `null`. Cihaz ve ürün verisinin kaynağı `Test_Data/Teknik_Veri_Toplama.xlsx` tablosudur |
 | Geçmiş servis kaydı | 50 | Tamamlanmış, anonim, sentetik; bir arıza türünde tam 3 dolu kayıt (1000/1500/2000 TL; 1/2/3 gün), bir türde 2, bir türde 0; bazı kayıtlarda maliyet/süre boş; bazıları tamirsiz iade (analize girmemeli) |
 | Rol bazlı hesap | 20 | 1–2 yönetici, 4–5 teknisyen, ≥ 13 müşteri (sahiplik testleri için servisleri olanlar) |
 
