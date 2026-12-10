@@ -1,0 +1,40 @@
+# --- Yerel çalışma dokümanları: GitHub'a GİTMEZ ---
+/docs/
+/CLAUDE.md
+
+# --- Gizli / yerel yapılandırma ---
+.env
+.env.*
+!.env.example
+seed_credentials.txt
+*.pem
+*.key
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+
+# --- Yerel veritabanı ---
+*.db
+*.db-wal
+*.db-shm
+*.sqlite3
+
+# --- Üretilen ara çıktılar (Coverage_Report/ teslim edilir, bu ara dosyalar değil) ---
+.coverage
+.coverage.*
+htmlcov/
+junit*.xml
+results.json
+
+# --- Araç/IDE ---
+.idea/
+.vscode/
+.DS_Store
+.claude/settings.local.json
