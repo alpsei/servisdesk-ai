@@ -1,0 +1,45 @@
+"""TC-U-24: LLM çıktı koruması."""
+
+import pytest
+
+from app.domain.guard import AllowedFacts, check_response
+
+ALLOWED = AllowedFacts(
+    product_ids=frozenset({"PRD-01", "PRD-13"}),
+    service_ids=frozenset({"SRV-20261210-00001"}),
+    amounts_kurus=frozenset({500_000, 490_000}),
+    stock_counts=frozenset({5}),
+)
+CLEAN = (
+    "PRD-01 ürününden 2 adet alırsanız toplam 5.000,00 TL olur. PRD-13 kit paketi 4.900,00 TL. "
+    "Stokta 5 adet var. Bu kesin teşhis değildir; servis SRV-20261210-00001 kaydına bakın."
+)
+
+
+def kinds(text):
+    return {v.kind for v in check_response(text, ALLOWED)}
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+def test_guard_rejects_unknown_ids_amounts_stock_and_guarantee_phrases():
+    assert check_response(CLEAN, ALLOWED) == ()  # tümüyle doğru çıktı kabul
+
+    assert kinds("PRD-99 ürününü öneririm.") == {"PRODUCT_ID"}  # listede olmayan ürün
+    assert kinds("PRD-01 ürünü 4.999,00 TL.") == {"AMOUNT"}  # listedeki ID, farklı fiyat
+    assert kinds("PRD-01 için Stokta 7 adet var.") == {"STOCK"}  # olmayan stok sayısı
+    assert kinds("SRV-20261210-00099 kaydı.") == {"SERVICE_ID"}
+    assert kinds("PRD-01 ürünü 5000 TL.") == set()  # biçim farkı: 500.000 kr izinli
+    assert kinds("PRD-01 ürünü 5000 liradır") == set()  # TL yazılmayan sayı tutar sayılmaz
+
+    for phrase in (
+        "Kesinlikle uyumludur.",
+        "Üretici garanti eder.",
+        "Garantili çözüm.",
+        "%100 uyumlu.",
+        "KESİNLİKLE alın.",
+    ):
+        assert kinds("PRD-01 " + phrase) == {"FORBIDDEN_PHRASE"}, phrase
+    assert kinds("Bu kesin teşhis değildir.") == set()  # çekinceli ifade serbest
+    assert kinds("Tutar 1.2.3 TL.") == {"AMOUNT"}  # okunamayan tutar doğrulanamaz → ihlal
