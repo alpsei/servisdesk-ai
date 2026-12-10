@@ -36,7 +36,7 @@
 <section class="card">
   <h2>Durum geçmişi</h2>
   <table class="table"><thead><tr><th>Zaman</th><th>Durum</th></tr></thead><tbody>
-  {% for h in detail.history %}<tr><td>{{ h.at }}</td><td>{{ h.to_status|status_label }}</td></tr>{% endfor %}
+  {% for h in detail.history if h.from_status != h.to_status %}<tr><td>{{ h.at }}</td><td>{{ h.to_status|status_label }}</td></tr>{% endfor %}
   </tbody></table>
 </section>
 {% endblock %}

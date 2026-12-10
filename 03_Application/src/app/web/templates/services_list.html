@@ -13,6 +13,7 @@
       <option value="{{ code }}"{% if code == status %} selected{% endif %}>{{ label }}</option>
       {% endfor %}
     </select></div>
+  <div class="field"><label><input type="checkbox" name="mine" value="true"{% if mine %} checked{% endif %}> Yalnız bana atananlar</label></div>
   <button class="btn btn-secondary" type="submit">Filtrele</button>
 </form>
 {% if rows %}
@@ -27,8 +28,8 @@
   </tbody>
 </table>
 <p class="pager">
-  {% if page > 1 %}<a href="/services?q={{ q|urlencode }}&status={{ status }}&page={{ page - 1 }}">Önceki</a>{% endif %}
-  {% if rows|length == 20 %}<a href="/services?q={{ q|urlencode }}&status={{ status }}&page={{ page + 1 }}">Sonraki</a>{% endif %}
+  {% if page > 1 %}<a href="/services?q={{ q|urlencode }}&status={{ status }}{% if mine %}&mine=true{% endif %}&page={{ page - 1 }}">Önceki</a>{% endif %}
+  {% if rows|length == 20 %}<a href="/services?q={{ q|urlencode }}&status={{ status }}{% if mine %}&mine=true{% endif %}&page={{ page + 1 }}">Sonraki</a>{% endif %}
 </p>
 {% else %}
 <p class="muted">Bu filtreyle servis kaydı yok. <a href="/services/new">Yeni servis kaydı oluşturun.</a></p>

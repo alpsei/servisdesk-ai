@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}İstatistikler{% endblock %}
+{% block content %}
+<h1>İstatistikler</h1>
+<section class="card stack">
+  <h2>Tamir ve gelir</h2>
+  <dl class="facts">
+    <dt>Tamamlanmış tamir</dt><dd>{{ stats.revenue.completed_repairs }}</dd>
+    <dt>Tamir geliri</dt><dd>{{ stats.revenue.revenue_kurus|tl }}</dd>
+    <dt>Tamirsiz iade</dt><dd>{{ stats.revenue.returned_unrepaired }} (gelire katılmaz)</dd>
+  </dl>
+</section>
+<section class="card stack">
+  <h2>Servis durumları</h2>
+  <table class="table"><thead><tr><th>Durum</th><th class="num">Adet</th></tr></thead><tbody>
+  {% for code in ["RECEIVED","DIAGNOSING","AWAITING_APPROVAL","APPROVED","IN_REPAIR","READY","DELIVERED","RETURNED_UNREPAIRED"] %}
+  <tr><td>{{ badge(code) }}</td><td class="num">{{ stats.status_counts.get(code, 0) }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+<section class="card stack">
+  <h2>Stok</h2>
+  <dl class="facts">
+    <dt>Aktif ürün</dt><dd>{{ stats.product_count }}</dd>
+    <dt>Toplam stok</dt><dd>{{ stats.stock_units }} adet</dd>
+    <dt>Stoğu biten ürün</dt><dd>{{ stats.out_of_stock }}</dd>
+  </dl>
+</section>
+{% endblock %}

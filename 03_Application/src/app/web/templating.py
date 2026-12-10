@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from app.domain.faults import FAULT_CATEGORIES
 from app.domain.money import format_tl
 from app.models import User
 from app.security import csrf_token
@@ -22,8 +23,9 @@ STAFF_NAV = [
     ("Yeni servis kaydı", "/services/new"),
     ("Servisler", "/services"),
 ]
+STAFF_NAV = [*STAFF_NAV, ("Geçmiş analizi", "/history-analysis")]
 NAV = {
-    "ADMIN": STAFF_NAV,
+    "ADMIN": [*STAFF_NAV, ("Personel", "/admin/staff"), ("İstatistikler", "/admin/stats")],
     "TECHNICIAN": STAFF_NAV,
     "CUSTOMER": [("Servislerim", "/my/services")],
 }
@@ -39,6 +41,7 @@ STATUS_LABELS = {
     "DELIVERED": ("Teslim edildi", "darkgreen"),
     "RETURNED_UNREPAIRED": ("Tamirsiz iade edildi", "darkgray"),
 }
+templates.env.globals["FAULT_CATEGORIES"] = FAULT_CATEGORIES
 templates.env.filters["tl"] = format_tl  # tutarlar ekranda yalnız format_tl ile gösterilir
 templates.env.filters["status_label"] = lambda s: STATUS_LABELS[s][0]
 templates.env.filters["status_class"] = lambda s: STATUS_LABELS[s][1]

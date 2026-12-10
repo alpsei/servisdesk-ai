@@ -12,6 +12,8 @@
   <dl class="facts">
     <dt>Müşteri</dt><dd>{{ detail.customer.first_name }} {{ detail.customer.last_name }} · {{ detail.customer.phone }}</dd>
     <dt>Cihaz</dt><dd>{{ s.brand }} {{ s.model }} ({{ "Dizüstü" if s.device_type == "laptop" else "Masaüstü" }}) · Seri {{ s.serial_no }}</dd>
+    <dt>Atanan teknisyen</dt><dd>{{ detail.technician.full_name if detail.technician else "Atanmamış" }}</dd>
+    {% if s.fault_category %}<dt>Kategori</dt><dd>{{ FAULT_CATEGORIES[s.fault_category] }}</dd>{% endif %}
     <dt>Tahmini teslim</dt><dd>{{ s.expected_delivery_date }}</dd>
     <dt>Arıza</dt><dd>{{ s.fault_description }}</dd>
   </dl>
@@ -55,6 +57,26 @@
   </form>
   {% endif %}
 </section>
+
+{% if user.role == "ADMIN" and not closed %}
+<section class="card stack">
+  <h2>Teknisyen ataması</h2>
+  {% if technicians %}
+  <form method="post" action="/services/{{ s.tracking_no }}/assign" class="grid2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field"><label for="technician">Teknisyen</label>
+      <select id="technician" name="technician" required>
+        {% for t in technicians %}
+        <option value="{{ t.email }}"{% if detail.technician and detail.technician.id == t.id %} selected{% endif %}>{{ t.full_name }}</option>
+        {% endfor %}
+      </select></div>
+    <p><button class="btn btn-secondary" type="submit">Ata</button></p>
+  </form>
+  {% else %}
+  <p class="muted">Atanabilecek teknisyen yok. <a href="/admin/staff">Teknisyen hesabı oluşturun.</a></p>
+  {% endif %}
+</section>
+{% endif %}
 
 <section class="card stack">
   <h2>İşlemler</h2>
@@ -145,7 +167,7 @@
   <table class="table"><thead><tr><th>Zaman</th><th>Eski</th><th>Yeni</th><th>Not</th></tr></thead><tbody>
   {% for h in detail.history %}
   <tr><td>{{ h.at }}</td><td>{{ h.from_status|status_label if h.from_status else "—" }}</td>
-      <td>{{ h.to_status|status_label }}</td><td>{{ h.note or "" }}</td></tr>
+      <td>{{ h.to_status|status_label }}{% if h.from_status == h.to_status %} (durum değişmedi){% endif %}</td><td>{{ h.note or "" }}</td></tr>
   {% endfor %}
   </tbody></table>
 </section>
