@@ -1,0 +1,78 @@
+/* Tasarım belirteçleri: DESIGN_SYSTEM §3. Tek dosya, framework ve harici kaynak yok. */
+:root {
+  --c-bg: #f6f7f9;
+  --c-surface: #ffffff;
+  --c-text: #1b1f24;
+  --c-muted: #5b6470;
+  --c-primary: #1f5fbf;
+  --c-primary-dark: #174a94;
+  --c-border: #d5d9e0;
+  --c-success: #1e7a46;
+  --c-warning: #a15c00;
+  --c-danger: #b3261e;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+  --radius: 6px;
+  --focus: 0 0 0 3px rgba(31, 95, 191, 0.4);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+h1 { font-size: 1.625rem; line-height: 1.25; margin: 0 0 var(--s4); }
+h2 { font-size: 1.125rem; margin: 0 0 var(--s2); }
+a { color: var(--c-primary); }
+a:hover { color: var(--c-primary-dark); }
+:focus-visible { outline: none; box-shadow: var(--focus); }
+
+.topbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s4);
+  padding: var(--s3) var(--s5);
+  background: var(--c-surface); border-bottom: 1px solid var(--c-border);
+}
+.brand { font-weight: 700; color: var(--c-text); text-decoration: none; }
+.nav { display: flex; gap: var(--s4); flex: 1; overflow-x: auto; }
+.nav a { padding: var(--s1) 0; color: var(--c-muted); text-decoration: none; border-bottom: 2px solid transparent; }
+.nav a[aria-current="page"] { color: var(--c-text); border-bottom-color: var(--c-primary); }
+.who { display: flex; align-items: center; gap: var(--s3); }
+.who form { margin: 0; }
+.who-name { color: var(--c-muted); }
+.role-tag { font-weight: 600; }
+
+.page { max-width: 1100px; margin: 0 auto; padding: var(--s6) var(--s5); }
+.card, .auth-card {
+  background: var(--c-surface); border: 1px solid var(--c-border);
+  border-radius: var(--radius); padding: var(--s5);
+}
+.auth-card { max-width: 420px; margin: var(--s6) auto; }
+.muted, .hint { color: var(--c-muted); }
+.hint { font-size: 0.875rem; margin: var(--s1) 0 var(--s3); }
+
+.field { margin-bottom: var(--s4); }
+label { display: block; font-weight: 600; margin-bottom: var(--s1); }
+input[type="email"], input[type="password"], input[type="text"] {
+  width: 100%; padding: var(--s2) var(--s3); font: inherit;
+  border: 1px solid var(--c-border); border-radius: var(--radius); background: var(--c-surface);
+}
+input:focus-visible { border-color: var(--c-primary); }
+
+.btn {
+  display: inline-block; padding: var(--s2) var(--s4); font: inherit; font-weight: 600;
+  border-radius: var(--radius); border: 1px solid transparent; cursor: pointer; text-decoration: none;
+}
+.btn-primary { background: var(--c-primary); color: #fff; }
+.btn-primary:hover { background: var(--c-primary-dark); color: #fff; }
+.btn-secondary { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border); }
+.btn-secondary:hover { border-color: var(--c-primary); color: var(--c-primary-dark); }
+
+.notice { padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); border: 1px solid; }
+.notice ul { margin: 0; padding-left: var(--s5); }
+.notice-error { color: var(--c-danger); border-color: var(--c-danger); background: #fdf1f0; }
+.notice-ok { color: var(--c-success); border-color: var(--c-success); background: #eef8f1; }
+
+@media (max-width: 720px) {
+  .page { padding: var(--s4); }
+  .topbar { padding: var(--s3) var(--s4); }
+}

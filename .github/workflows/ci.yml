@@ -1,0 +1,60 @@
+name: CI
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  quality:  # statik analiz: kod çalıştırılmadan
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03_Application
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 03_Application/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check src tests tools
+      - run: pylint src/app --exit-zero --output-format=json > ../pylint.json
+      - run: radon cc -s -a src/app && radon mi -s src/app
+      - run: bandit -r src/app -f json -o ../bandit.json || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: static-analysis
+          path: "*.json"
+
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03_Application
+    env:
+      LLM_PROVIDER: fake
+      SECRET_KEY: ci-only
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: 03_Application/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      - run: >-
+          pytest tests/unit tests/integration tests/system
+          --junitxml=junit.xml --cov=src/app --cov-branch
+          --cov-report=xml --cov-report=html
+      - run: python tools/check_coverage.py coverage.xml --stmt 80 --branch 70
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-results
+          path: |
+            03_Application/junit.xml
+            03_Application/coverage.xml
+            03_Application/htmlcov
+            03_Application/results.json

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Teknik Servis{% endblock %} · Teknik Servis</title>
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body{% if user %} data-role="{{ user.role }}"{% endif %}>
+  {% if user %}
+  <header class="topbar">
+    <a class="brand" href="/dashboard">Teknik Servis</a>
+    <nav class="nav" aria-label="Ana gezinme">
+      {% for label, href in nav %}
+      <a href="{{ href }}"{% if path == href %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="who">
+      <span class="role-tag">{{ role_label }}</span>
+      <span class="who-name">{{ user.full_name }}</span>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="btn btn-secondary" type="submit">Çıkış yap</button>
+      </form>
+    </div>
+  </header>
+  {% endif %}
+  <main class="page" id="main">
+    {% if flash %}<div class="notice notice-ok" role="status">{{ flash }}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
