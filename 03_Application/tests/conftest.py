@@ -226,6 +226,19 @@ class Flow:
             customer=self.user_by_email(email),
         )
 
+    def activate(self, record):
+        """Müşteriyi parola değişimi yapmış gibi hazırlar; yeni (rastgele) parolayı döner."""
+        from app.models import User
+        from app.security import generate_temp_password, hash_password
+
+        password = generate_temp_password()
+        with self.app.state.session_factory() as db:
+            user = db.get(User, record.customer.id)
+            user.password_hash = hash_password(password)
+            user.must_change_password = False
+            db.commit()
+        return password
+
     def to_awaiting(self, record, lines=None, labor=50_000, bp=1000):
         from app.services import service_flow as sf
 
