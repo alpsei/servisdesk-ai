@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import RedirectResponse
+from sqlalchemy.orm import Session
 
 from app.models import User
-from app.security import require_user
+from app.security import get_db, require_user
+from app.services.queries import count_pending_quotes
 from app.web.templating import render
 
 router = APIRouter()
@@ -18,8 +20,9 @@ def home():
 
 
 @router.get("/dashboard")
-def dashboard(request: Request, user: User = Depends(require_user)):
-    return render(request, "dashboard.html", user=user)
+def dashboard(request: Request, user: User = Depends(require_user), db: Session = Depends(get_db)):
+    pending = count_pending_quotes(db, user) if user.role == "CUSTOMER" else 0
+    return render(request, "dashboard.html", user=user, pending_quotes=pending)
 
 
 @router.get("/health")

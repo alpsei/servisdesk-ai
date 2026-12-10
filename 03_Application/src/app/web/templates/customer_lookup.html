@@ -1,0 +1,5 @@
+{% if customer %}
+<p class="notice notice-ok">Mevcut müşteri: {{ customer.first_name }} {{ customer.last_name }}. Ad, soyad ve telefon alanları bu kayıt için kullanılmaz.</p>
+{% elif email %}
+<p class="hint">Bu e-posta kayıtlı değil; yeni müşteri hesabı oluşturulacak.</p>
+{% endif %}

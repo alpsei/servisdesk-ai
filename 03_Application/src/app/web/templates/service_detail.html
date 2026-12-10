@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, lines_table, quote_summary %}
+{% set s = detail.service %}
+{% set closed = s.status in ["DELIVERED", "RETURNED_UNREPAIRED"] %}
+{% block title %}{{ s.tracking_no }}{% endblock %}
+{% block content %}
+<header class="service-head">
+  <div>
+    <p class="tracking">{{ s.tracking_no }}</p>
+    <p>{{ badge(s.status) }}</p>
+  </div>
+  <dl class="facts">
+    <dt>Müşteri</dt><dd>{{ detail.customer.first_name }} {{ detail.customer.last_name }} · {{ detail.customer.phone }}</dd>
+    <dt>Cihaz</dt><dd>{{ s.brand }} {{ s.model }} ({{ "Dizüstü" if s.device_type == "laptop" else "Masaüstü" }}) · Seri {{ s.serial_no }}</dd>
+    <dt>Tahmini teslim</dt><dd>{{ s.expected_delivery_date }}</dd>
+    <dt>Arıza</dt><dd>{{ s.fault_description }}</dd>
+  </dl>
+</header>
+
+{% if closed %}
+<div class="notice notice-closed" role="status">Bu kayıt kapalıdır, değiştirilemez.</div>
+{% endif %}
+
+<section class="card stack">
+  <h2>Teklif</h2>
+  {% if detail.quote %}
+    {{ quote_summary(detail.quote, detail.quote_lines) }}
+    <p class="muted">Durum: {{ {"PENDING": "Müşteri kararını bekliyor", "APPROVED": "Müşteri onayladı", "REJECTED": "Reddedildi", "SUPERSEDED": "Yerine yenisi yazıldı"}[detail.quote.status] }}</p>
+  {% else %}
+    <p class="muted">Bu servis için teklif yok.</p>
+  {% endif %}
+
+  {% if s.status == "DIAGNOSING" %}
+  <h3>Teklif hazırla</h3>
+  <form method="post" action="/services/{{ s.tracking_no }}/quote" class="stack" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <table class="table">
+      <thead><tr><th>Ürün kodu</th><th>Adet</th></tr></thead>
+      <tbody>
+      {% for i in range(4) %}
+      <tr><td><input name="product_code" type="text" aria-label="Ürün kodu {{ i + 1 }}" placeholder="PRD-01"></td>
+          <td><input name="qty" type="text" inputmode="numeric" aria-label="Adet {{ i + 1 }}"></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="grid2">
+      <div class="field"><label for="labor">İşçilik (TL) <span aria-hidden="true">*</span></label>
+        <input id="labor" name="labor" type="text" inputmode="decimal" required aria-required="true" aria-describedby="labor-hint">
+        <p class="hint" id="labor-hint">Örn. 500,00</p></div>
+      <div class="field"><label for="discount">İndirim (%)</label>
+        <input id="discount" name="discount" type="text" inputmode="decimal" value="0" aria-describedby="disc-hint">
+        <p class="hint" id="disc-hint">0 ile 30 arası.</p></div>
+    </div>
+    <p><button class="btn btn-primary" type="submit">Teklifi kaydet ve müşteriye gönder</button></p>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card stack">
+  <h2>İşlemler</h2>
+  {% if s.status == "RECEIVED" %}
+  <form method="post" action="/services/{{ s.tracking_no }}/diagnosis">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-primary" type="submit">Arıza incelemesini başlat</button>
+  </form>
+  {% elif s.status == "AWAITING_APPROVAL" %}
+  <p><button class="btn btn-primary" type="button" disabled>Tamiri başlat</button>
+     <span class="muted">Müşteri onayı alınmadan tamir başlatılamaz.</span></p>
+  {% elif s.status == "APPROVED" %}
+  <form method="post" action="/services/{{ s.tracking_no }}/transition">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="to" value="IN_REPAIR">
+    <button class="btn btn-primary" type="submit">Tamiri başlat</button>
+  </form>
+  {% elif s.status == "IN_REPAIR" %}
+  <form method="post" action="/services/{{ s.tracking_no }}/transition">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <input type="hidden" name="to" value="READY">
+    <button class="btn btn-primary" type="submit">Tamir tamamlandı: teslime hazır</button>
+  </form>
+  {% elif s.status == "READY" %}
+  <form method="post" action="/services/{{ s.tracking_no }}/deliver">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="btn btn-primary" type="submit"{% if detail.remaining_kurus > 0 %} disabled{% endif %}>Teslim et</button>
+    {% if detail.remaining_kurus > 0 %}
+    <span class="muted">Ücretli tamirde ödeme tamamlanmadan teslim edilemez (kalan: {{ detail.remaining_kurus|tl }}).</span>
+    {% endif %}
+  </form>
+  {% elif closed %}
+  <p class="muted">Bu kayıtta işlem yapılamaz.</p>
+  {% endif %}
+
+  {% if s.status in ["RECEIVED", "DIAGNOSING", "AWAITING_APPROVAL", "APPROVED"] %}
+  <details class="danger-zone">
+    <summary class="btn btn-danger">Tamirsiz iade</summary>
+    <form method="post" action="/services/{{ s.tracking_no }}/return" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="field"><label for="reason">İade gerekçesi <span aria-hidden="true">*</span></label>
+        <textarea id="reason" name="reason" rows="3" required aria-required="true"></textarea></div>
+      <p>Cihaz onarılmadan iade edilecek ve kayıt kapanacak.</p>
+      <button class="btn btn-danger" type="submit">Evet, tamirsiz iade et</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+
+{% if s.status in ["APPROVED", "IN_REPAIR"] %}
+<section class="card stack">
+  <h2>Parça kullan</h2>
+  <form method="post" action="/services/{{ s.tracking_no }}/parts" class="grid2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field"><label for="part_code">Ürün kodu</label>
+      <input id="part_code" name="product_code" type="text" required></div>
+    <div class="field"><label for="part_qty">Adet</label>
+      <input id="part_qty" name="qty" type="text" inputmode="numeric" required></div>
+    <p><button class="btn btn-secondary" type="submit">Parçayı kullan</button></p>
+  </form>
+</section>
+{% endif %}
+{% if detail.parts %}
+<section class="card"><h2>Kullanılan parçalar</h2>{{ lines_table(detail.parts, "") }}</section>
+{% endif %}
+
+<section class="card stack">
+  <h2>Ödemeler</h2>
+  <p>Nihai tutar: <strong>{{ (s.final_amount_kurus or 0)|tl }}</strong> · Ödenen: <strong>{{ detail.paid_kurus|tl }}</strong> · Kalan: <strong>{{ detail.remaining_kurus|tl }}</strong></p>
+  {% if detail.payments %}
+  <table class="table"><thead><tr><th>Tarih</th><th class="num">Tutar</th></tr></thead><tbody>
+    {% for p in detail.payments %}<tr><td>{{ p.paid_at }}</td><td class="num">{{ p.amount_kurus|tl }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% endif %}
+  {% if s.status in ["APPROVED", "IN_REPAIR", "READY"] and detail.remaining_kurus > 0 %}
+  <form method="post" action="/services/{{ s.tracking_no }}/payments" class="grid2">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field"><label for="amount">Ödeme tutarı (TL)</label>
+      <input id="amount" name="amount" type="text" inputmode="decimal" required aria-describedby="amount-hint">
+      <p class="hint" id="amount-hint">Örn. 1800,00</p></div>
+    <p><button class="btn btn-secondary" type="submit">Ödemeyi kaydet</button></p>
+  </form>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Durum geçmişi</h2>
+  <table class="table"><thead><tr><th>Zaman</th><th>Eski</th><th>Yeni</th><th>Not</th></tr></thead><tbody>
+  {% for h in detail.history %}
+  <tr><td>{{ h.at }}</td><td>{{ h.from_status|status_label if h.from_status else "—" }}</td>
+      <td>{{ h.to_status|status_label }}</td><td>{{ h.note or "" }}</td></tr>
+  {% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Servis kaydı oluşturuldu{% endblock %}
+{% block content %}
+<h1>Servis kaydı oluşturuldu</h1>
+<section class="card stack">
+  <p class="muted">Takip no</p>
+  <p class="tracking">{{ created.tracking_no }}</p>
+  {% if created.temp_password %}
+  <div class="notice notice-warn" role="alert">
+    <strong>Geçici parola (yalnız şimdi gösterilir):</strong>
+    <p class="secret">{{ created.temp_password }}</p>
+    <p>Bu parolayı müşteriye iletin. Müşteri ilk girişte yeni parola belirler.</p>
+  </div>
+  {% else %}
+  <p class="notice notice-ok">Mevcut müşteri hesabı kullanıldı.</p>
+  {% endif %}
+  <p class="muted">Atama bekliyor: yönetici teknisyen atayacak.</p>
+  <p><a class="btn btn-primary" href="/services/{{ created.tracking_no }}">Servise git</a>
+     <a class="btn btn-secondary" href="/services/new">Yeni kayıt</a></p>
+</section>
+{% endblock %}

@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import Request
 from fastapi.templating import Jinja2Templates
 
+from app.domain.money import format_tl
 from app.models import User
 from app.security import csrf_token
 
@@ -16,11 +17,31 @@ templates = Jinja2Templates(directory=BASE_DIR / "templates")
 ROLE_LABELS = {"ADMIN": "Yönetici", "TECHNICIAN": "Teknisyen", "CUSTOMER": "Müşteri"}
 
 # Gezinme rol bazlıdır (yalnız kullanılabilir bağlantılar). Sonraki dilimler satır ekler.
+STAFF_NAV = [
+    ("Panel", "/dashboard"),
+    ("Yeni servis kaydı", "/services/new"),
+    ("Servisler", "/services"),
+]
 NAV = {
-    "ADMIN": [("Panel", "/dashboard")],
-    "TECHNICIAN": [("Panel", "/dashboard")],
-    "CUSTOMER": [("Panel", "/dashboard")],
+    "ADMIN": STAFF_NAV,
+    "TECHNICIAN": STAFF_NAV,
+    "CUSTOMER": [("Servislerim", "/my/services")],
 }
+
+# Durum etiketi ve rozet sınıfı (DESIGN_SYSTEM §4): renk tek başına anlam taşımaz, metin vardır.
+STATUS_LABELS = {
+    "RECEIVED": ("Teslim alındı", "gray"),
+    "DIAGNOSING": ("Arıza inceleniyor", "blue"),
+    "AWAITING_APPROVAL": ("Müşteri onayı bekleniyor", "orange"),
+    "APPROVED": ("Tamir onaylandı", "lime"),
+    "IN_REPAIR": ("Tamirde", "navy"),
+    "READY": ("Teslime hazır", "green"),
+    "DELIVERED": ("Teslim edildi", "darkgreen"),
+    "RETURNED_UNREPAIRED": ("Tamirsiz iade edildi", "darkgray"),
+}
+templates.env.filters["tl"] = format_tl  # tutarlar ekranda yalnız format_tl ile gösterilir
+templates.env.filters["status_label"] = lambda s: STATUS_LABELS[s][0]
+templates.env.filters["status_class"] = lambda s: STATUS_LABELS[s][1]
 
 
 def render(request: Request, name: str, user: User | None = None, status_code: int = 200, **ctx):

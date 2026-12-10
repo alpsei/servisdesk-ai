@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import field %}
+{% block title %}Yeni servis kaydı{% endblock %}
+{% block content %}
+<h1>Yeni servis kaydı</h1>
+<form class="card stack" method="post" action="/services/new" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Müşteri</h2>
+  <div class="field">
+    <label for="email">E-posta <span aria-hidden="true">*</span></label>
+    <input id="email" name="email" type="email" value="{{ form.email or '' }}" required aria-required="true"
+           aria-describedby="email-hint"
+           hx-get="/customers/lookup" hx-trigger="change, keyup changed delay:300ms" hx-target="#lookup"
+           hx-include="this" hx-swap="innerHTML">
+    <p class="hint" id="email-hint">E-posta kayıtlıysa mevcut müşteri hesabı kullanılır.</p>
+    <div id="lookup" role="status"></div>
+  </div>
+  <div class="grid2">
+    {{ field("first_name", "Ad", form.first_name) }}
+    {{ field("last_name", "Soyad", form.last_name) }}
+  </div>
+  {{ field("phone", "Telefon", form.phone, "tel") }}
+  <h2>Cihaz</h2>
+  <div class="grid2">
+    <div class="field">
+      <label for="device_type">Tür <span aria-hidden="true">*</span></label>
+      <select id="device_type" name="device_type" required aria-required="true">
+        <option value="laptop"{% if form.device_type == "laptop" %} selected{% endif %}>Dizüstü</option>
+        <option value="desktop"{% if form.device_type == "desktop" %} selected{% endif %}>Masaüstü</option>
+      </select>
+    </div>
+    {{ field("brand", "Marka", form.brand) }}
+    {{ field("model", "Model", form.model) }}
+    {{ field("serial_no", "Seri no", form.serial_no) }}
+  </div>
+  {{ field("expected_delivery_date", "Tahmini teslim tarihi", form.expected_delivery_date, "date") }}
+  <div class="field">
+    <label for="fault_description">Arıza açıklaması <span aria-hidden="true">*</span></label>
+    <textarea id="fault_description" name="fault_description" rows="4" required aria-required="true"
+              aria-describedby="fault-hint">{{ form.fault_description or '' }}</textarea>
+    <p class="hint" id="fault-hint">10–500 karakter.</p>
+  </div>
+  <p><button class="btn btn-primary" type="submit">Servis kaydını oluştur</button>
+     <a class="btn btn-secondary" href="/dashboard">Vazgeç</a></p>
+</form>
+{% endblock %}
