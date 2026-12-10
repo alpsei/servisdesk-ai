@@ -11,7 +11,7 @@ from starlette.staticfiles import StaticFiles
 # Modeller içe aktarılınca tablolar Base'e kaydolur.
 from app import models as _models  # noqa: F401  # pylint: disable=unused-import
 from app.config import Config
-from app.db import Base, make_engine, make_session_factory
+from app.db import Base, make_engine, make_session_factory, make_write_session_factory
 from app.security import RedirectTo
 from app.web import auth, pages
 from app.web.templating import BASE_DIR, render
@@ -39,6 +39,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.state.config = config
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
+    app.state.write_session_factory = make_write_session_factory(engine)
 
     app.add_middleware(
         SessionMiddleware,

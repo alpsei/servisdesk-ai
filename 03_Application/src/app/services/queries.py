@@ -1,0 +1,153 @@
+"""Okuma sorguları. Sahiplik denetimi veri erişiminde yapılır (başkasının kaydı görünmez)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from sqlalchemy import func, or_, select
+from sqlalchemy.orm import Session
+
+from app.domain.state_machine import STAFF_ROLES
+from app.domain.tracking import is_tracking_no
+from app.models import (
+    Customer,
+    Payment,
+    Product,
+    Quote,
+    QuoteLine,
+    ServicePart,
+    ServiceRequest,
+    StatusHistory,
+    User,
+)
+from app.services.errors import ForbiddenError, NotFoundError
+from app.services.permissions import require_access
+
+PAGE_SIZE = 20
+
+
+@dataclass(frozen=True)
+class LineView:
+    code: str
+    name: str
+    qty: int
+    unit_price_kurus: int
+
+    @property
+    def total_kurus(self) -> int:
+        return self.qty * self.unit_price_kurus
+
+
+@dataclass(frozen=True)
+class ServiceDetail:
+    service: ServiceRequest
+    customer: Customer
+    quote: Quote | None  # güncel teklif (varsa)
+    quote_lines: list[LineView]
+    parts: list[LineView]
+    payments: list[Payment]
+    history: list[StatusHistory]
+    paid_kurus: int
+
+    @property
+    def remaining_kurus(self) -> int:
+        return max((self.service.final_amount_kurus or 0) - self.paid_kurus, 0)
+
+
+def _name(product: Product) -> str:
+    return f"{product.brand} {product.model}"
+
+
+def get_service_detail(db: Session, actor: User, tracking_no: str) -> ServiceDetail:
+    """Biçimi bozuk/bulunmayan numara → NotFoundError; başkasının kaydı → ForbiddenError."""
+    if not is_tracking_no(tracking_no):
+        raise NotFoundError("Servis kaydı bulunamadı.")
+    service = db.scalars(
+        select(ServiceRequest).where(ServiceRequest.tracking_no == tracking_no)
+    ).first()
+    if service is None:
+        raise NotFoundError("Servis kaydı bulunamadı.")
+    require_access(db, actor, service)
+
+    quote = db.scalars(
+        select(Quote).where(Quote.service_id == service.id, Quote.is_current.is_(True))
+    ).first()
+    quote_lines = []
+    if quote is not None:
+        rows = db.execute(
+            select(QuoteLine, Product)
+            .join(Product, Product.id == QuoteLine.product_id)
+            .where(QuoteLine.quote_id == quote.id)
+            .order_by(QuoteLine.id)
+        )
+        quote_lines = [LineView(p.code, _name(p), ln.qty, ln.unit_price_kurus) for ln, p in rows]
+    part_rows = db.execute(
+        select(ServicePart, Product)
+        .join(Product, Product.id == ServicePart.product_id)
+        .where(ServicePart.service_id == service.id)
+        .order_by(ServicePart.id)
+    )
+    parts = [LineView(p.code, _name(p), sp.qty, sp.unit_price_kurus) for sp, p in part_rows]
+    payments = list(
+        db.scalars(select(Payment).where(Payment.service_id == service.id).order_by(Payment.id))
+    )
+    history = list(
+        db.scalars(
+            select(StatusHistory)
+            .where(StatusHistory.service_id == service.id)
+            .order_by(StatusHistory.id)
+        )
+    )
+    paid = int(sum(p.amount_kurus for p in payments))
+    customer = db.get(Customer, service.customer_id)
+    return ServiceDetail(service, customer, quote, quote_lines, parts, payments, history, paid)
+
+
+def list_services(
+    db: Session, actor: User, status: str | None = None, query: str | None = None, page: int = 1
+) -> list[ServiceRequest]:
+    """Personel listesi: durum ve takip no/soyad filtresi, sayfalı (20)."""
+    if actor.role not in STAFF_ROLES:
+        raise ForbiddenError("Bu işlem için yetkili personel gerekir.")
+    stmt = select(ServiceRequest).join(Customer, Customer.id == ServiceRequest.customer_id)
+    if status:
+        stmt = stmt.where(ServiceRequest.status == status)
+    if query and query.strip():
+        like = f"%{query.strip().lower()}%"
+        stmt = stmt.where(
+            or_(
+                func.lower(ServiceRequest.tracking_no).like(like),
+                func.lower(Customer.last_name).like(like),
+            )
+        )
+    offset = (max(page, 1) - 1) * PAGE_SIZE
+    stmt = stmt.order_by(ServiceRequest.id.desc()).limit(PAGE_SIZE).offset(offset)
+    return list(db.scalars(stmt))
+
+
+def list_my_services(db: Session, actor: User) -> list[ServiceRequest]:
+    """Müşterinin yalnız kendi kayıtları; sahiplik sorgunun kendisinde uygulanır (FR-17)."""
+    if actor.role != "CUSTOMER":
+        raise ForbiddenError("Bu liste yalnız müşteriler içindir.")
+    stmt = (
+        select(ServiceRequest)
+        .join(Customer, Customer.id == ServiceRequest.customer_id)
+        .where(Customer.user_id == actor.id)
+        .order_by(ServiceRequest.id.desc())
+    )
+    return list(db.scalars(stmt))
+
+
+def count_pending_quotes(db: Session, actor: User) -> int:
+    stmt = (
+        select(func.count(ServiceRequest.id))
+        .join(Customer, Customer.id == ServiceRequest.customer_id)
+        .where(Customer.user_id == actor.id, ServiceRequest.status == "AWAITING_APPROVAL")
+    )
+    return int(db.scalar(stmt) or 0)
+
+
+def find_customer_by_email(db: Session, email: str) -> Customer | None:
+    return db.scalars(
+        select(Customer).where(func.lower(Customer.email) == (email or "").strip().lower())
+    ).first()

@@ -167,3 +167,119 @@ def login(csrf_from):
         )
 
     return do_login
+
+
+# ------------------------------------------------------------------ servis akışı yardımcıları
+class Flow:
+    """Testlerde servis akışını hızlıca kurmak için: gerçek servis fonksiyonlarını çağırır."""
+
+    def __init__(self, app, make_user):
+        self.app = app
+        self.factory = app.state.write_session_factory
+        self._make_user = make_user
+        self.staff = make_user("TECHNICIAN")
+        self.admin = make_user("ADMIN")
+
+    def user_by_email(self, email):
+        from sqlalchemy import select
+
+        from app.models import User
+
+        with self.app.state.session_factory() as db:
+            return db.scalars(select(User).where(User.email == email)).one()
+
+    def product(self, code="PRD-T1", price_kurus=75_000, stock=5, category="RAM"):
+        from app.models import Product
+
+        with self.app.state.session_factory() as db:
+            db.add(
+                Product(
+                    code=code,
+                    brand="Sentetik",
+                    model=code,
+                    category=category,
+                    price_kurus=price_kurus,
+                    stock=stock,
+                    specs=None,
+                    source_url="test",
+                )
+            )
+            db.commit()
+        return code
+
+    def create(self, email=None, fault="Ekran açılmıyor, siyah kalıyor"):
+        from app.services.service_flow import DeviceInfo, NewCustomer, create_request
+
+        email = email or f"{secrets.token_hex(4)}@example.com"
+        result = create_request(
+            self.factory,
+            self.staff,
+            NewCustomer("Test", "Müşteri", "05320000000", email),
+            DeviceInfo("laptop", "Marka", "Model", "SN-001"),
+            fault,
+            "2027-01-15",
+        )
+        return SimpleNamespace(
+            tracking_no=result.tracking_no,
+            email=email,
+            temp_password=result.temp_password,
+            customer=self.user_by_email(email),
+        )
+
+    def to_awaiting(self, record, lines=None, labor=50_000, bp=1000):
+        from app.services import service_flow as sf
+
+        sf.start_diagnosis(self.factory, self.staff, record.tracking_no)
+        sf.create_quote(
+            self.factory, self.staff, record.tracking_no, lines or [], labor, bp, submit=True
+        )
+        return record
+
+    def to_approved(self, record, lines=None, labor=50_000, bp=1000):
+        from app.services import service_flow as sf
+
+        self.to_awaiting(record, lines, labor, bp)
+        sf.customer_approve(self.factory, record.customer, record.tracking_no)
+        return record
+
+    def status_of(self, tracking_no):
+        from sqlalchemy import select
+
+        from app.models import ServiceRequest
+
+        with self.app.state.session_factory() as db:
+            return db.scalars(
+                select(ServiceRequest.status).where(ServiceRequest.tracking_no == tracking_no)
+            ).one()
+
+    def counts(self):
+        from sqlalchemy import func, select
+
+        from app import models
+
+        tables = [
+            models.User,
+            models.Customer,
+            models.ServiceRequest,
+            models.StatusHistory,
+            models.Quote,
+            models.QuoteLine,
+            models.ServicePart,
+            models.Payment,
+        ]
+        with self.app.state.session_factory() as db:
+            return {t.__tablename__: db.scalar(select(func.count()).select_from(t)) for t in tables}
+
+
+@pytest.fixture
+def flow(app, make_user):
+    return Flow(app, make_user)
+
+
+@pytest.fixture(autouse=True)
+def _clear_fault_injector():
+    """Her testten sonra hata enjeksiyonu kancasını temizler."""
+    from app.services import hooks
+
+    yield
+    hooks.injector = None

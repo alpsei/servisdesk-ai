@@ -15,6 +15,8 @@ def make_engine(url: str) -> Engine:
 
     @event.listens_for(engine, "connect")
     def _sqlite_pragmas(dbapi_connection, _record):
+        # pysqlite BEGIN'i kendisi (ve geç) gönderir; transaction sınırını biz yönetelim.
+        dbapi_connection.isolation_level = None
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA journal_mode=WAL")  # okuyucu yazıcıyı bloklamaz
         cursor.execute("PRAGMA foreign_keys=ON")  # SQLite'ta varsayılan kapalıdır
@@ -22,7 +24,19 @@ def make_engine(url: str) -> Engine:
         cursor.execute("PRAGMA synchronous=NORMAL")  # WAL ile güvenli ve hızlı
         cursor.close()
 
+    @event.listens_for(engine, "begin")
+    def _begin(connection):
+        # Yazan işlemler (write=True) kilidi hemen alır (BEGIN IMMEDIATE): iki yazıcı sıraya girer,
+        # "oku sonra yaz" yarışı (stok, takip no) oluşmaz. Okuyucular normal BEGIN kullanır.
+        mode = "IMMEDIATE" if connection.get_execution_options().get("write") else "DEFERRED"
+        connection.exec_driver_sql(f"BEGIN {mode}")
+
     return engine
+
+
+def make_write_session_factory(engine: Engine) -> sessionmaker[Session]:
+    """Servis katmanı yazma işlemleri için: her transaction BEGIN IMMEDIATE ile başlar."""
+    return make_session_factory(engine.execution_options(write=True))
 
 
 def make_session_factory(engine: Engine) -> sessionmaker[Session]:
