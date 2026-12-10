@@ -12,12 +12,14 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.domain.errors import ValidationError
+from app.domain.faults import validate_fault_category
 from app.domain.payments import validate_payment
 from app.domain.pricing import QuoteLine as PricedLine
 from app.domain.pricing import QuoteTotals, calculate_quote
 from app.domain.state_machine import (
     Status,
     TransitionContext,
+    assert_editable,
     assert_parts_allowed,
     assert_quote_allowed,
     check_transition,
@@ -40,7 +42,7 @@ from app.security import generate_temp_password, hash_password
 from app.services import clock
 from app.services.errors import ForbiddenError
 from app.services.hooks import checkpoint
-from app.services.permissions import customer_owns, require_staff
+from app.services.permissions import customer_owns, require_admin, require_staff
 from app.services.queries import find_service
 from app.services.uow import write_transaction
 
@@ -65,6 +67,7 @@ class DeviceInfo:
     brand: str
     model: str
     serial_no: str
+    fault_category: str = ""  # isteğe bağlı; geçmiş analizi eşleşmesi için (ADR-17)
 
 
 @dataclass(frozen=True)
@@ -181,7 +184,7 @@ def _allocate_tracking_no(db: Session, day: date) -> str:
 
 def _validated_request_fields(
     device: DeviceInfo, fault_description: str, expected_delivery_date: str
-) -> dict[str, str]:
+) -> dict[str, str | None]:
     """Cihaz ve arıza alanlarını doğrular; hata varsa hiçbir şey yazılmadan döner."""
     fault = validate_fault_description(fault_description)
     if device.device_type not in DEVICE_TYPES:
@@ -195,6 +198,7 @@ def _validated_request_fields(
         "brand": _required(device.brand, "Marka"),
         "model": _required(device.model, "Model"),
         "serial_no": _required(device.serial_no, "Seri no"),
+        "fault_category": validate_fault_category(device.fault_category),
         "fault_description": fault,
         "expected_delivery_date": delivery.isoformat(),
     }
@@ -415,3 +419,46 @@ def return_unrepaired(factory: Factory, actor: User, tracking_no: str, reason: s
         _record_status(db, actor, service, Status.RETURNED_UNREPAIRED, ctx, (reason or "").strip())
         service.return_reason = reason.strip()
         service.completed_at = service.updated_at
+
+
+# --------------------------------------------------------------------------- atama (FR-04)
+def assign_technician(
+    factory: Factory, actor: User, tracking_no: str, technician_email: str
+) -> None:
+    """Yönetici açık servise mevcut ve aktif bir teknisyen atar; atama denetim kaydına yazılır.
+
+    Atama bilgi amaçlıdır (ADR-11): teknisyenin işlem yetkisini değiştirmez. Denetim satırı
+    durum değiştirmez; eski ve yeni durum aynıdır, not eski → yeni teknisyeni taşır.
+    """
+    with write_transaction(factory) as db:
+        require_admin(actor)
+        service = find_service(db, tracking_no)
+        assert_editable(service.status)  # kapalı kayıtta atama değişmez (BR-09)
+        email = (technician_email or "").strip().lower()
+        technician = db.scalars(
+            select(User).where(
+                func.lower(User.email) == email, User.role == "TECHNICIAN", User.is_active.is_(True)
+            )
+        ).first()
+        if technician is None:
+            raise ValidationError("Atanabilecek aktif bir teknisyen seçin.")
+        if service.assigned_technician_id == technician.id:
+            raise ValidationError("Servis zaten bu teknisyene atanmış.")
+        previous = (
+            db.get(User, service.assigned_technician_id) if service.assigned_technician_id else None
+        )
+        before = previous.full_name if previous else "atanmamış"
+        now = clock.now_iso()
+        service.assigned_technician_id = technician.id
+        service.updated_at = now
+        checkpoint("assign.before_audit")
+        db.add(
+            StatusHistory(
+                service_id=service.id,
+                from_status=service.status,
+                to_status=service.status,
+                actor_user_id=actor.id,
+                at=now,
+                note=f"Atama: {before} → {technician.full_name}",
+            )
+        )

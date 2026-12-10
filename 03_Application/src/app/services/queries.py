@@ -49,6 +49,7 @@ class ServiceDetail:  # pylint: disable=too-many-instance-attributes
     payments: list[Payment]
     history: list[StatusHistory]
     paid_kurus: int
+    technician: User | None = None  # atanan teknisyen (bilgi amaçlı, ADR-11)
 
     @property
     def remaining_kurus(self) -> int:
@@ -107,13 +108,23 @@ def get_service_detail(db: Session, actor: User, tracking_no: str) -> ServiceDet
     )
     paid = int(sum(p.amount_kurus for p in payments))
     customer = db.get(Customer, service.customer_id)
-    return ServiceDetail(service, customer, quote, quote_lines, parts, payments, history, paid)
+    technician = (
+        db.get(User, service.assigned_technician_id) if service.assigned_technician_id else None
+    )
+    return ServiceDetail(
+        service, customer, quote, quote_lines, parts, payments, history, paid, technician
+    )
 
 
 def list_services(
-    db: Session, actor: User, status: str | None = None, query: str | None = None, page: int = 1
+    db: Session,
+    actor: User,
+    status: str | None = None,
+    query: str | None = None,
+    page: int = 1,
+    mine: bool = False,
 ) -> list[tuple[ServiceRequest, Customer]]:
-    """Personel listesi: durum ve takip no/soyad filtresi, sayfalı (20)."""
+    """Personel listesi: durum, takip no/soyad ve "benim görevlerim" süzgeci, sayfalı (20)."""
     if actor.role not in STAFF_ROLES:
         raise ForbiddenError("Bu işlem için yetkili personel gerekir.")
     stmt = select(ServiceRequest, Customer).join(
@@ -121,6 +132,8 @@ def list_services(
     )
     if status:
         stmt = stmt.where(ServiceRequest.status == status)
+    if mine:
+        stmt = stmt.where(ServiceRequest.assigned_technician_id == actor.id)
     if query and query.strip():
         like = f"%{lower_tr(query.strip())}%"
         stmt = stmt.where(
