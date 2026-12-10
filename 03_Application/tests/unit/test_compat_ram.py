@@ -2,9 +2,12 @@
 
 import pytest
 
+from app.domain.compat.cpu import check_cpu
 from app.domain.compat.engine import check_compatibility
+from app.domain.compat.gpu import check_gpu
 from app.domain.compat.ram import check_ram
 from app.domain.compat.results import Verdict
+from app.domain.compat.ssd import check_ssd
 
 C, X, U = Verdict.COMPATIBLE, Verdict.INCOMPATIBLE, Verdict.UNCERTAIN
 
@@ -105,6 +108,24 @@ def test_missing_critical_ram_field_is_uncertain_never_guessed():
     unknown = check_compatibility("RAM", None, module())
     assert unknown.verdict is U and "device_model" in unknown.missing_fields
     assert "cihaz modelini seçin" in unknown.reasons[0]
+
+    # motor: kategoriye göre yönlendirme ve bilinmeyen kategori/kural
+    slots = {"storage_slots": [{"interface": "SATA", "form_factors": ["2.5in"]}]}
+    nvme = {"ssd_interface": "NVMe", "ssd_form_factor": "M.2 2280"}
+    cpu_dev, cpu_prod = {"cpu_socket": "LGA1700"}, {"cpu_socket": "LGA1700"}
+    gpu_dev, gpu_prod = {"gpu_upgradeable": False}, {}
+    assert check_compatibility("RAM", device(), module(), packs=2) == check_ram(
+        device(), module(), 2
+    )
+    assert check_compatibility("SSD", slots, nvme) == check_ssd(slots, nvme)
+    assert check_compatibility(
+        "CPU", cpu_dev, cpu_prod, product_key=1, support={1: None}
+    ) == check_cpu(cpu_dev, cpu_prod, 1, {1: None})
+    assert check_compatibility("GPU", gpu_dev, gpu_prod) == check_gpu(gpu_dev, gpu_prod)
+    other = check_compatibility("OTHER", device(), {})
+    assert other.verdict is U and "compat_rule" in other.missing_fields  # kural yok → BELİRSİZ
+    with pytest.raises(ValueError):
+        check_compatibility("TOASTER", device(), {})
 
 
 @pytest.mark.tc("TC-U-19")

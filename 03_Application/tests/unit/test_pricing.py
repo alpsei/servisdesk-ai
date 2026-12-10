@@ -1,5 +1,7 @@
 """TC-U-01..06: teklif hesabı, para dönüşümü ve girdi sınırları (sentetik veri)."""
 
+from decimal import Decimal
+
 import pytest
 
 from app.domain.errors import MoneyError, ValidationError
@@ -71,6 +73,16 @@ def test_negative_price_and_labor_rejected_zero_accepted():
     for bad in ("-0,01", "1.250,50", "1,234", "1.250", "abc", "", "1,"):
         with pytest.raises(MoneyError):
             tl_to_kurus(bad)
+    assert tl_to_kurus(Decimal("12.50")) == 1250
+    for bad_decimal in (Decimal("-1"), Decimal("1.005"), Decimal("NaN")):
+        with pytest.raises(MoneyError):
+            tl_to_kurus(bad_decimal)
+    for bad_other in (-1, None, [1]):
+        with pytest.raises(MoneyError):
+            tl_to_kurus(bad_other)
+    assert format_tl(-150) == "-1,50 TL" and format_tl(0) == "0,00 TL"
+    with pytest.raises(MoneyError):
+        format_tl(1.5)
     for bad_type in (12.5, True):
         with pytest.raises(MoneyError, match="float"):
             tl_to_kurus(bad_type)
