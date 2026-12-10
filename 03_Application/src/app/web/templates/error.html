@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Hata {{ status_code }}{% endblock %}
+{% block content %}
+<section class="auth-card">
+  <h1>İşlem yapılamadı</h1>
+  <div class="notice notice-error" role="alert">{{ message }}</div>
+  <p><a class="btn btn-secondary" href="/dashboard">Panele dön</a></p>
+</section>
+{% endblock %}

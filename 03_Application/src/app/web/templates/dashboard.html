@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Panel{% endblock %}
+{% block content %}
+<h1>Hoş geldiniz, {{ user.full_name }}</h1>
+<section class="card">
+  {% if user.role == "CUSTOMER" %}
+  <h2>Servislerim</h2>
+  <p class="muted">Servis kayıtlarınız burada listelenecek. Şu an gösterilecek kayıt yok.</p>
+  {% elif user.role == "TECHNICIAN" %}
+  <h2>Benim görevlerim</h2>
+  <p class="muted">Size atanan servisler burada listelenecek. Şu an atanmış servis yok.</p>
+  {% else %}
+  <h2>Genel durum</h2>
+  <p class="muted">Servis ve personel özetleri burada gösterilecek. Şu an gösterilecek veri yok.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -15,3 +15,18 @@ src = ["src", "tests"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI'nin Depends/Form kalıbı varsayılan argümanda çağrı kullanır; bilinçli.
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Form", "app.security.require_role"]
+
+[tool.pylint.messages_control]
+# ORM/veri sınıfları az metotlu olur; route fonksiyonları form alanı sayısı kadar argüman alır;
+# route adları kendini açıklar, docstring zorunlu tutulmaz.
+disable = [
+  "too-few-public-methods",
+  "too-many-arguments",
+  "too-many-positional-arguments",
+  "missing-function-docstring",
+  "missing-class-docstring",
+]
