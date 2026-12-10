@@ -47,6 +47,20 @@ class TransitionContext:
     paid_kurus: int = 0
 
 
+QUOTE_STATUSES = frozenset({S.DIAGNOSING})  # teklif yalnız arıza incelenirken (ADR-10/3)
+PART_STATUSES = frozenset({S.APPROVED, S.IN_REPAIR})  # parça kullanımı (ADR-10/4)
+
+
+def assert_quote_allowed(status: Status | str) -> None:
+    if Status(status) not in QUOTE_STATUSES:
+        raise TransitionError("Teklif yalnız arıza incelenirken kaydedilebilir.")
+
+
+def assert_parts_allowed(status: Status | str) -> None:
+    if Status(status) not in PART_STATUSES:
+        raise TransitionError("Parça yalnız tamir onaylandı veya tamirde durumunda kullanılabilir.")
+
+
 def allowed_targets(current: Status | str) -> frozenset[Status]:
     current = Status(current)
     return frozenset(t for (c, t) in VALID_TRANSITIONS if c == current)
