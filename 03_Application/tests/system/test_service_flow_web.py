@@ -59,7 +59,10 @@ def test_new_customer_and_device_then_existing_customer_is_reused(
 
     # mevcut e-postayla yeni cihaz: hesap yeniden kullanılır, yeni numara, parola kartı yok
     second = post(
-        client, csrf_from, "/services/new", {**NEW_REQUEST, "model": "Başka", "first_name": ""}
+        client,
+        csrf_from,
+        "/services/new",
+        {**NEW_REQUEST, "model": "Başka", "first_name": "", "fault_category": "RAM_BELLEK"},
     )
     tracking_2 = re.search(r"SRV-\d{8}-\d{5}", second.text).group(0)
     assert tracking_2 != tracking_1 and not SECRET.search(second.text)
@@ -67,6 +70,15 @@ def test_new_customer_and_device_then_existing_customer_is_reused(
     after = flow.counts()
     assert after["users"] == before["users"] + 1 and after["customers"] == before["customers"] + 1
     assert after["service_requests"] == before["service_requests"] + 2
+
+    # arıza kategorisi (ADR-17) kaydedilir; kayıt açmak yalnız personele açıktır (FR-03, UC-02)
+    assert "Bellek (RAM)" in client.get(f"/services/{tracking_2}").text
+    outsider = flow.create()
+    buyer = customer_client(flow, outsider, new_client, login)
+    count = flow.counts()["service_requests"]
+    assert buyer.get("/services/new").status_code == 403
+    assert post(buyer, csrf_from, "/services/new", NEW_REQUEST, "/my/services").status_code == 403
+    assert flow.counts()["service_requests"] == count
 
     # personel listesi: takip no / soyad (Türkçe büyük-küçük harf duyarsız) ve durum süzgeci
     found = client.get("/services?q=ÖRNEK")
@@ -267,6 +279,10 @@ def test_invalid_input_is_rejected_with_message_and_nothing_changes(
         staff, csrf_from, "/services/new", {**NEW_REQUEST, "fault_description": "ğ" * 501}
     )
     assert long_text.status_code == 400
+    bad_category = post(
+        staff, csrf_from, "/services/new", {**NEW_REQUEST, "fault_category": "UYDURMA"}
+    )
+    assert bad_category.status_code == 400 and "kategorisi" in bad_category.text
     empty = post(staff, csrf_from, "/services/new")
     assert empty.status_code == 400 and 'role="alert"' in empty.text  # açıklayıcı hata
 

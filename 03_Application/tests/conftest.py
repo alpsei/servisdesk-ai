@@ -24,6 +24,10 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "tc(id): test case kimliği, örn. TC-U-01")
     config.addinivalue_line("markers", "req(*ids): ilgili gereksinim/iş kuralı kimlikleri")
     config.addinivalue_line("markers", "level(name): unit | integration | system | nfr")
+    config.addinivalue_line(
+        "markers",
+        "partial(reason): TC adımlarının yalnız bir kısmı koşar; sonuç Pass değil Partial",
+    )
 
 
 def pytest_collection_modifyitems(items):
@@ -66,12 +70,17 @@ def pytest_runtest_makereport(item, call):
         return
     req = item.get_closest_marker("req")
     level = item.get_closest_marker("level")
+    partial = item.get_closest_marker("partial")
+    result = _outcome(report)
+    if partial is not None and result == "Pass":
+        result = "Partial"  # koşan adımlar geçti ama TC'nin tamamı koşmadı: Pass sayılmaz
     _results.append(
         {
             "tc_id": tc.args[0],
             "req": list(req.args) if req else [],
             "level": level.args[0] if level else None,
-            "outcome": _outcome(report),
+            "outcome": result,
+            "partial_reason": partial.args[0] if partial else None,
             "duration_s": round(report.duration, 4),
             "nodeid": item.nodeid,
         }
@@ -238,6 +247,25 @@ class Flow:
             user.must_change_password = False
             db.commit()
         return password
+
+    def history_row(self, category, final_kurus, days, status="DELIVERED", device_type="laptop"):
+        """Geçmiş analizi için sentetik tamamlanmış kayıt (ARCH: is_synthetic=true)."""
+        from sqlalchemy import select
+
+        from app.models import ServiceRequest
+
+        record = self.create()
+        with self.app.state.session_factory() as db:
+            row = db.scalars(
+                select(ServiceRequest).where(ServiceRequest.tracking_no == record.tracking_no)
+            ).one()
+            row.fault_category, row.status, row.device_type = category, status, device_type
+            row.final_amount_kurus = final_kurus
+            row.created_at = "2026-01-10T09:00:00+00:00"
+            row.completed_at = f"2026-01-{10 + days:02d}T09:00:00+00:00"
+            row.is_synthetic = True
+            db.commit()
+        return record.tracking_no
 
     def to_awaiting(self, record, lines=None, labor=50_000, bp=1000):
         from app.services import service_flow as sf
