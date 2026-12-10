@@ -22,8 +22,8 @@ STAFF_NAV = [
     ("Panel", "/dashboard"),
     ("Yeni servis kaydı", "/services/new"),
     ("Servisler", "/services"),
+    ("Geçmiş analizi", "/history-analysis"),
 ]
-STAFF_NAV = [*STAFF_NAV, ("Geçmiş analizi", "/history-analysis")]
 NAV = {
     "ADMIN": [*STAFF_NAV, ("Personel", "/admin/staff"), ("İstatistikler", "/admin/stats")],
     "TECHNICIAN": STAFF_NAV,
