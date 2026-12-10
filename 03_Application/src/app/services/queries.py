@@ -8,6 +8,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
 from app.domain.state_machine import STAFF_ROLES
+from app.domain.text import lower_tr
 from app.domain.tracking import is_tracking_no
 from app.models import (
     Customer,
@@ -39,7 +40,7 @@ class LineView:
 
 
 @dataclass(frozen=True)
-class ServiceDetail:
+class ServiceDetail:  # pylint: disable=too-many-instance-attributes
     service: ServiceRequest
     customer: Customer
     quote: Quote | None  # güncel teklif (varsa)
@@ -58,15 +59,21 @@ def _name(product: Product) -> str:
     return f"{product.brand} {product.model}"
 
 
-def get_service_detail(db: Session, actor: User, tracking_no: str) -> ServiceDetail:
-    """Biçimi bozuk/bulunmayan numara → NotFoundError; başkasının kaydı → ForbiddenError."""
-    if not is_tracking_no(tracking_no):
-        raise NotFoundError("Servis kaydı bulunamadı.")
-    service = db.scalars(
-        select(ServiceRequest).where(ServiceRequest.tracking_no == tracking_no)
-    ).first()
+def find_service(db: Session, tracking_no: str) -> ServiceRequest:
+    """Biçimi bozuk veya bulunmayan numara → NotFoundError."""
+    service = None
+    if is_tracking_no(tracking_no):
+        service = db.scalars(
+            select(ServiceRequest).where(ServiceRequest.tracking_no == tracking_no)
+        ).first()
     if service is None:
         raise NotFoundError("Servis kaydı bulunamadı.")
+    return service
+
+
+def get_service_detail(db: Session, actor: User, tracking_no: str) -> ServiceDetail:
+    """Başkasının kaydı → ForbiddenError (veri döndürülmez)."""
+    service = find_service(db, tracking_no)
     require_access(db, actor, service)
 
     quote = db.scalars(
@@ -105,24 +112,26 @@ def get_service_detail(db: Session, actor: User, tracking_no: str) -> ServiceDet
 
 def list_services(
     db: Session, actor: User, status: str | None = None, query: str | None = None, page: int = 1
-) -> list[ServiceRequest]:
+) -> list[tuple[ServiceRequest, Customer]]:
     """Personel listesi: durum ve takip no/soyad filtresi, sayfalı (20)."""
     if actor.role not in STAFF_ROLES:
         raise ForbiddenError("Bu işlem için yetkili personel gerekir.")
-    stmt = select(ServiceRequest).join(Customer, Customer.id == ServiceRequest.customer_id)
+    stmt = select(ServiceRequest, Customer).join(
+        Customer, Customer.id == ServiceRequest.customer_id
+    )
     if status:
         stmt = stmt.where(ServiceRequest.status == status)
     if query and query.strip():
-        like = f"%{query.strip().lower()}%"
+        like = f"%{lower_tr(query.strip())}%"
         stmt = stmt.where(
             or_(
-                func.lower(ServiceRequest.tracking_no).like(like),
-                func.lower(Customer.last_name).like(like),
+                func.tr_lower(ServiceRequest.tracking_no).like(like),
+                func.tr_lower(Customer.last_name).like(like),
             )
         )
     offset = (max(page, 1) - 1) * PAGE_SIZE
     stmt = stmt.order_by(ServiceRequest.id.desc()).limit(PAGE_SIZE).offset(offset)
-    return list(db.scalars(stmt))
+    return [tuple(row) for row in db.execute(stmt)]
 
 
 def list_my_services(db: Session, actor: User) -> list[ServiceRequest]:

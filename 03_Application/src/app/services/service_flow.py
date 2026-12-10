@@ -23,7 +23,7 @@ from app.domain.state_machine import (
     check_transition,
 )
 from app.domain.stock import deduct
-from app.domain.tracking import day_prefix, is_tracking_no, next_tracking_no
+from app.domain.tracking import day_prefix, next_tracking_no
 from app.domain.validation import validate_fault_description
 from app.models import (
     Customer,
@@ -38,12 +38,13 @@ from app.models import (
 )
 from app.security import generate_temp_password, hash_password
 from app.services import clock
-from app.services.errors import ForbiddenError, NotFoundError
+from app.services.errors import ForbiddenError
 from app.services.hooks import checkpoint
 from app.services.permissions import customer_owns, require_staff
+from app.services.queries import find_service
 from app.services.uow import write_transaction
 
-Factory = sessionmaker[Session]
+Factory = sessionmaker
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 _PHONE = re.compile(r"\+?[\d\s()-]{7,20}")
 DEVICE_TYPES = ("laptop", "desktop")
@@ -79,17 +80,6 @@ def _required(value: str, label: str) -> str:
     if not text:
         raise ValidationError(f"{label} zorunludur.")
     return text
-
-
-def _load(db: Session, tracking_no: str) -> ServiceRequest:
-    if not is_tracking_no(tracking_no):
-        raise NotFoundError("Servis kaydı bulunamadı.")
-    service = db.scalars(
-        select(ServiceRequest).where(ServiceRequest.tracking_no == tracking_no)
-    ).first()
-    if service is None:
-        raise NotFoundError("Servis kaydı bulunamadı.")
-    return service
 
 
 def _current_quote(db: Session, service: ServiceRequest) -> Quote | None:
@@ -141,7 +131,7 @@ def _staff_transition(
 ) -> None:
     with write_transaction(factory) as db:
         require_staff(actor)
-        service = _load(db, tracking_no)
+        service = find_service(db, tracking_no)
         _record_status(db, actor, service, target, TransitionContext(actor.role), note)
 
 
@@ -189,6 +179,27 @@ def _allocate_tracking_no(db: Session, day: date) -> str:
     return next_tracking_no(day, last)
 
 
+def _validated_request_fields(
+    device: DeviceInfo, fault_description: str, expected_delivery_date: str
+) -> dict[str, str]:
+    """Cihaz ve arıza alanlarını doğrular; hata varsa hiçbir şey yazılmadan döner."""
+    fault = validate_fault_description(fault_description)
+    if device.device_type not in DEVICE_TYPES:
+        raise ValidationError("Cihaz türü dizüstü veya masaüstü olmalı.")
+    try:
+        delivery = date.fromisoformat(_required(expected_delivery_date, "Tahmini teslim tarihi"))
+    except ValueError as exc:
+        raise ValidationError("Tahmini teslim tarihi geçerli olmalı.") from exc
+    return {
+        "device_type": device.device_type,
+        "brand": _required(device.brand, "Marka"),
+        "model": _required(device.model, "Model"),
+        "serial_no": _required(device.serial_no, "Seri no"),
+        "fault_description": fault,
+        "expected_delivery_date": delivery.isoformat(),
+    }
+
+
 def create_request(
     factory: Factory,
     actor: User,
@@ -200,33 +211,17 @@ def create_request(
     """Müşteri (gerekirse) + servis + takip no + ilk durum geçmişi: tek transaction (FR-02/03)."""
     with write_transaction(factory) as db:
         require_staff(actor)
-        fault = validate_fault_description(fault_description)  # önce doğrula: hatada hiç yazılmaz
-        if device.device_type not in DEVICE_TYPES:
-            raise ValidationError("Cihaz türü dizüstü veya masaüstü olmalı.")
-        brand, model = _required(device.brand, "Marka"), _required(device.model, "Model")
-        serial = _required(device.serial_no, "Seri no")
-        try:
-            delivery = date.fromisoformat(
-                _required(expected_delivery_date, "Tahmini teslim tarihi")
-            )
-        except ValueError as exc:
-            raise ValidationError("Tahmini teslim tarihi geçerli olmalı.") from exc
-
+        fields = _validated_request_fields(device, fault_description, expected_delivery_date)
         row, temp_password = _find_or_create_customer(db, customer)
         checkpoint("create_request.after_customer")
         now = clock.now_iso()
         service = ServiceRequest(
             tracking_no=_allocate_tracking_no(db, clock.today()),
             customer_id=row.id,
-            device_type=device.device_type,
-            brand=brand,
-            model=model,
-            serial_no=serial,
-            fault_description=fault,
-            expected_delivery_date=delivery.isoformat(),
             status=Status.RECEIVED.value,
             created_at=now,
             updated_at=now,
+            **fields,
         )
         db.add(service)
         db.flush()
@@ -248,6 +243,27 @@ def start_diagnosis(factory: Factory, actor: User, tracking_no: str) -> None:
     _staff_transition(factory, actor, tracking_no, Status.DIAGNOSING)
 
 
+def _priced_products(db: Session, lines: list[tuple[str, int]]) -> list[tuple[Product, int]]:
+    found = []
+    for code, qty in lines:
+        product = db.scalars(
+            select(Product).where(Product.code == code, Product.is_active.is_(True))
+        ).first()
+        if product is None:
+            raise ValidationError(f"Ürün bulunamadı: {code}")
+        found.append((product, qty))
+    return found
+
+
+def _supersede_current_quotes(db: Session, service: ServiceRequest) -> None:
+    for old in db.scalars(
+        select(Quote).where(Quote.service_id == service.id, Quote.is_current.is_(True))
+    ):
+        old.is_current = False
+        if old.status == "PENDING":
+            old.status = "SUPERSEDED"
+
+
 def create_quote(
     factory: Factory,
     actor: User,
@@ -260,26 +276,13 @@ def create_quote(
     """Teklifi kaydeder (kayıtlı birim fiyatla); submit=True ise müşteri onayına da gönderir."""
     with write_transaction(factory) as db:
         require_staff(actor)
-        service = _load(db, tracking_no)
+        service = find_service(db, tracking_no)
         assert_quote_allowed(service.status)
-
-        priced, products = [], []
-        for code, qty in lines:
-            product = db.scalars(
-                select(Product).where(Product.code == code, Product.is_active.is_(True))
-            ).first()
-            if product is None:
-                raise ValidationError(f"Ürün bulunamadı: {code}")
-            products.append((product, qty))
-            priced.append(PricedLine(product.price_kurus, qty))
-        totals = calculate_quote(priced, labor_kurus, discount_bp)  # hatalıysa hiçbir şey yazılmaz
-
-        for old in db.scalars(
-            select(Quote).where(Quote.service_id == service.id, Quote.is_current.is_(True))
-        ):
-            old.is_current = False
-            if old.status == "PENDING":
-                old.status = "SUPERSEDED"
+        products = _priced_products(db, lines)
+        totals = calculate_quote(  # hatalıysa hiçbir şey yazılmaz
+            [PricedLine(p.price_kurus, qty) for p, qty in products], labor_kurus, discount_bp
+        )
+        _supersede_current_quotes(db, service)
         quote = Quote(
             service_id=service.id,
             labor_kurus=totals.labor_kurus,
@@ -317,13 +320,13 @@ def _submit(db: Session, actor: User, service: ServiceRequest) -> None:
 def submit_for_approval(factory: Factory, actor: User, tracking_no: str) -> None:
     with write_transaction(factory) as db:
         require_staff(actor)
-        _submit(db, actor, _load(db, tracking_no))
+        _submit(db, actor, find_service(db, tracking_no))
 
 
 def customer_approve(factory: Factory, actor: User, tracking_no: str) -> None:
     """Müşteri yalnız kendi kaydının güncel teklifini onaylar; tutar onayla birlikte kesinleşir."""
     with write_transaction(factory) as db:
-        service = _load(db, tracking_no)
+        service = find_service(db, tracking_no)
         if not customer_owns(db, actor, service):
             raise ForbiddenError("Bu kayıt size ait değil.")
         quote = _current_quote(db, service)
@@ -345,7 +348,7 @@ def use_part(factory: Factory, actor: User, tracking_no: str, product_code: str,
     """Stok düşümü + servis parça kaydı tek transaction; yeni stok miktarını döner."""
     with write_transaction(factory) as db:
         require_staff(actor)
-        service = _load(db, tracking_no)
+        service = find_service(db, tracking_no)
         assert_parts_allowed(service.status)
         product = db.scalars(
             select(Product).where(Product.code == product_code, Product.is_active.is_(True))
@@ -372,7 +375,7 @@ def use_part(factory: Factory, actor: User, tracking_no: str, product_code: str,
 def record_payment(factory: Factory, actor: User, tracking_no: str, amount_kurus: int) -> None:
     with write_transaction(factory) as db:
         require_staff(actor)
-        service = _load(db, tracking_no)
+        service = find_service(db, tracking_no)
         validate_payment(
             amount_kurus, service.final_amount_kurus or 0, _paid(db, service), service.status
         )
@@ -393,7 +396,7 @@ def mark_ready(factory: Factory, actor: User, tracking_no: str) -> None:
 def deliver(factory: Factory, actor: User, tracking_no: str) -> None:
     with write_transaction(factory) as db:
         require_staff(actor)
-        service = _load(db, tracking_no)
+        service = find_service(db, tracking_no)
         ctx = TransitionContext(
             actor.role,
             final_amount_kurus=service.final_amount_kurus or 0,
@@ -407,7 +410,7 @@ def return_unrepaired(factory: Factory, actor: User, tracking_no: str, reason: s
     """Personelin kayıtlı iade kararı; gerekçe zorunlu (BR-05). Müşteri reddi bu sürümde yoktur."""
     with write_transaction(factory) as db:
         require_staff(actor)
-        service = _load(db, tracking_no)
+        service = find_service(db, tracking_no)
         ctx = TransitionContext(actor.role, return_reason=reason)
         _record_status(db, actor, service, Status.RETURNED_UNREPAIRED, ctx, (reason or "").strip())
         service.return_reason = reason.strip()

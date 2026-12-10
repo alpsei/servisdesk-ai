@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-injector: Callable[[str], None] | None = None
+injector: Callable[[str], None] | None = None  # pylint: disable=invalid-name
 
 
 def checkpoint(name: str) -> None:
