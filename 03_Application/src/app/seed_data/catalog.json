@@ -950,7 +950,7 @@
       "part_number": "SNV3SM3/1T0",
       "source_url": "https://www.kingston.com/en/ssd/nv3-nvme-pcie-ssd",
       "accessed_on": "2026-12-10",
-      "notes": "2230 seçeneği Kingston ürün sayfasında; parça no Kingston NV3 veri sayfasının dağıtıcı kopyasından okundu, Alper/Rabia kingston.com'da teyit etmeli.",
+      "notes": "2230 seçeneği Kingston ürün sayfasında; parça no Kingston NV3 veri sayfasının dağıtıcı kopyasından okundu, parça numarası kingston.com'da doğrulanacaktır.",
       "price_kurus": 340000,
       "stock": 2,
       "specs": {
@@ -1007,7 +1007,7 @@
       "part_number": "SNV3SM3/500G",
       "source_url": "https://www.kingston.com/en/ssd/nv3-nvme-pcie-ssd",
       "accessed_on": "2026-12-10",
-      "notes": "PRD-23 ile aynı not: parça no kingston.com'da teyit edilmeli.",
+      "notes": "PRD-23 ile aynı not: parça numarası kingston.com'da doğrulanacaktır.",
       "price_kurus": 190000,
       "stock": 4,
       "specs": {
@@ -1311,26 +1311,42 @@
     {
       "device": "DEV-07",
       "product": "PRD-30",
-      "min_bios_version": null,
-      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/techspec/",
-      "accessed_on": "2026-12-10",
-      "notes": "Teknik özellik sayfası Ryzen 7000 desteği yazıyor; ASUS CPU listesinden min BIOS okunmadı"
+      "min_bios_version": "0602",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/helpdesk_cpu?model2Name=PRIME-B650M-A-WIFI-II",
+      "accessed_on": "2026-12-11",
+      "notes": "ASUS CPU Support: Ryzen 5 7600, validated since BIOS 0602"
     },
     {
       "device": "DEV-07",
       "product": "PRD-31",
-      "min_bios_version": null,
-      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/techspec/",
-      "accessed_on": "2026-12-10",
-      "notes": "Teknik özellik sayfası Ryzen 9000 desteği yazıyor; min BIOS okunmadı"
+      "min_bios_version": "2613",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/helpdesk_cpu?model2Name=PRIME-B650M-A-WIFI-II",
+      "accessed_on": "2026-12-11",
+      "notes": "ASUS CPU Support: Ryzen 7 9700X, validated since BIOS 2613"
     },
     {
       "device": "DEV-08",
       "product": "PRD-29",
-      "min_bios_version": null,
+      "min_bios_version": "2603",
       "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h610m-e-d4/techspec/",
       "accessed_on": "2026-12-10",
-      "notes": "Teknik özellik sayfası 14. nesil desteği yazıyor; min BIOS okunmadı"
+      "notes": "Teknik özellik sayfası 14. nesil desteği yazıyor. Min BIOS 2603 ekip tarafından verildi; ASUS CPU listesi sayfası betikle okunamadığından (JavaScript) otomatik doğrulanamadı"
+    },
+    {
+      "device": "DEV-08",
+      "product": "PRD-27",
+      "min_bios_version": "2603",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h610m-e-d4/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": "Teknik özellik sayfası 14. nesil desteği yazıyor. Min BIOS 2603 ekip tarafından verildi; ASUS CPU listesi sayfası betikle okunamadığından (JavaScript) otomatik doğrulanamadı"
+    },
+    {
+      "device": "DEV-08",
+      "product": "PRD-28",
+      "min_bios_version": "2603",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h610m-e-d4/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": "Teknik özellik sayfası 14. nesil desteği yazıyor. Min BIOS 2603 ekip tarafından verildi; ASUS CPU listesi sayfası betikle okunamadığından (JavaScript) otomatik doğrulanamadı"
     }
   ]
 }

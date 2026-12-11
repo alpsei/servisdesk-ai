@@ -147,12 +147,6 @@ def test_checked_in_catalog_json_matches_excel():
     assert json.loads(CATALOG_JSON.read_text(encoding="utf-8")) == data
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Urunler!PRD-23 notes hücresinde ekip üyesi adları (Alper/Rabia) var; "
-    "Excel düzeltilince "
-    "bu işaretçi kaldırılmalı (strict: düzelince XPASS = hata verir)",
-)
 def test_catalog_json_contains_no_personal_data():
     raw = CATALOG_JSON.read_text(encoding="utf-8")
     data = json.loads(raw)

@@ -46,7 +46,7 @@ def test_seed_matches_required_quantities(app, seeded):
     assert count(app, Customer) == 13
     assert count(app, ServiceRequest, ServiceRequest.is_synthetic.is_(True)) == 51  # 50 + 1 teklif
     assert count(app, ServiceRequest, ServiceRequest.status != "AWAITING_APPROVAL") == 50
-    assert count(app, DeviceCpuSupport) == 6
+    assert count(app, DeviceCpuSupport) == 8  # DEV-06: 3, DEV-07: 2, DEV-08: 3
 
 
 def test_stock_variety_and_budget_boundary_data(app, seeded):

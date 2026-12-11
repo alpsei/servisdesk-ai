@@ -260,3 +260,39 @@ def test_ai_query_set_rule_verifiable_subset(db, qid):
 def test_ai_query_set_nonexistent_products_are_not_in_catalog(db, qid, name):
     assert BY_ID[qid]["beklenen_karar"] == "URUN_YOK"
     assert list_products(db, ADMIN, name) == []  # fiyat/stok uydurulacak kayıt yok
+
+
+@pytest.mark.tc("TC-S-08")
+@pytest.mark.req("FR-10", "FR-13", "BR-13")
+@pytest.mark.level("integration")
+@pytest.mark.partial("yalnız kural yolu (CPU, kurulu BIOS bilinmiyor); AI yolu yok")
+def test_dev08_cpus_are_uncertain_because_installed_bios_is_unknown(db):
+    """Excel: DEV-08 kurulu BIOS NULL, PRD-27/28/29 için min BIOS 2603 → BELİRSİZ (BR-13)."""
+    dev08 = next(d for d in RAW["devices"] if d["code"] == "DEV-08")
+    assert dev08["specs"]["bios_version_installed"] is None  # ham veri: bilinmiyor
+    rows = [s for s in RAW["cpu_support"] if s["device"] == "DEV-08"]
+    assert {r["product"] for r in rows} == {"PRD-27", "PRD-28", "PRD-29"}
+    assert {r["min_bios_version"] for r in rows} == {"2603"}
+    result = find(db, device_code="DEV-08", category="CPU")
+    assert not result.listed and result.summary is PlanSummary.UNCERTAIN
+    assert {r.item.code for r in result.uncertain} == {"PRD-27", "PRD-28", "PRD-29"}
+    assert all("bios" in " ".join(r.item.compat.missing_fields).lower() for r in result.uncertain)
+    # soket farklı olanlar belirsiz değil, uyumsuz
+    assert statuses(result)["PRD-30"] is ListingStatus.INCOMPATIBLE
+
+
+@pytest.mark.supporting("queries.yaml Q-10 etiketinin Excel verisiyle tutarlılık denetimi")
+def test_q10_uncertain_label_is_consistent_with_catalog_table(db):
+    """Q-10 (cihaz TODO): 'BELIRSIZ' etiketini üretebilecek bir masaüstü cihaz tabloda var mı?
+    Motor çıktısından etiket türetilmez; yalnız ham veri koşulu denetlenir."""
+    assert BY_ID["Q-10"]["beklenen_karar"] == "BELIRSIZ"
+    unknown_bios_with_listed_min = {
+        s["device"]
+        for s in RAW["cpu_support"]
+        if s["min_bios_version"]
+        and next(d for d in RAW["devices"] if d["code"] == s["device"])["specs"][
+            "bios_version_installed"
+        ]
+        is None
+    }
+    assert unknown_bios_with_listed_min == {"DEV-07", "DEV-08"}
