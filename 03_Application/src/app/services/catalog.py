@@ -335,6 +335,18 @@ class Comparison:
     category: str
     rows: tuple[CompareRow, ...]
     not_found: tuple[str, ...]
+    spec_diff: tuple[tuple[str, tuple[str, ...]], ...] = ()  # (alan, ürün başına değer)
+
+
+def _spec_diff(products: list[Product]) -> tuple[tuple[str, tuple[str, ...]], ...]:
+    """Kayıtlı teknik alanlardan ürünler arasında FARKLI olanlar (FR-15); değerler DB'den."""
+    specs = [p.specs or {} for p in products]
+    diff = []
+    for key in sorted({k for s in specs for k in s}):
+        values = tuple("—" if s.get(key) is None else str(s[key]) for s in specs)
+        if len(set(values)) > 1:
+            diff.append((key, values))
+    return tuple(diff)
 
 
 def compare_products(db: Session, actor: User, *, device_code: str, codes: list[str]) -> Comparison:
@@ -372,4 +384,4 @@ def compare_products(db: Session, actor: User, *, device_code: str, codes: list[
                 result.missing_fields,
             )
         )
-    return Comparison(device, category, tuple(rows), missing)
+    return Comparison(device, category, tuple(rows), missing, _spec_diff(present))

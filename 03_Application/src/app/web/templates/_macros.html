@@ -68,5 +68,12 @@
   {% endfor %}
   </tbody>
 </table>
+{% if result.spec_diff %}
+<h3>Teknik farklar</h3>
+<table class="table">
+  <thead><tr><th>Alan</th>{% for r in result.rows %}<th>{{ r.product.code }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for key, values in result.spec_diff %}<tr><td>{{ key }}</td>{% for v in values %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endif %}
 {% if result.not_found %}<p class="muted">Katalogda bulunamadı: {{ result.not_found|join(", ") }}</p>{% endif %}
 {% endmacro %}
