@@ -235,6 +235,13 @@ def search_hardware(
     return _group_rows(result, products, budget, device, category)
 
 
+def _search_row(item: PlanItem, product: Product, budget: int | None) -> SearchRow:
+    compat_reasons = item.compat.reasons if item.compat else ()
+    compat_notes = item.compat.notes if item.compat else ()
+    reasons = (*compat_reasons, *_exclusion_reason(item, product, budget))
+    return SearchRow(item, product, STATUS_LABELS[item.status], reasons, compat_notes)
+
+
 def _group_rows(
     result: PlanResult,
     products: dict[str, Product],
@@ -242,19 +249,7 @@ def _group_rows(
     device: DeviceModel | None,
     category: str,
 ) -> HardwareSearch:
-    rows = [
-        SearchRow(
-            item,
-            products[item.code],
-            STATUS_LABELS[item.status],
-            (
-                *(item.compat.reasons if item.compat else ()),
-                *_exclusion_reason(item, products[item.code], budget),
-            ),
-            item.compat.notes if item.compat else (),
-        )
-        for item in result.items
-    ]
+    rows = [_search_row(item, products[item.code], budget) for item in result.items]
     over_budget = any(r.item.status is ListingStatus.EXCLUDED_BUDGET for r in rows)
     return HardwareSearch(
         result.summary,
@@ -334,16 +329,17 @@ def get_device(db: Session, code: str) -> DeviceModel | None:
     ).first()
 
 
+def _name_matches(device: DeviceModel, needle: str) -> bool:
+    keys = [_fold(device.code), _fold(device.model_code or ""), _fold(device.model)]
+    return needle in keys[:2] or bool(keys[2] and (keys[2] in needle or needle in keys[2]))
+
+
 def resolve_device(db: Session, text: str | None) -> DeviceModel | None:
     """Serbest metindeki cihaz adını kodla eşler (LLM değil; §5.6). Tek eşleşme yoksa None."""
     needle = _fold(text or "").strip()
     if len(needle) < 3:
         return None
-    hits = []
-    for device in list_devices_all_active(db):
-        keys = [_fold(device.code), _fold(device.model_code or ""), _fold(device.model)]
-        if needle in keys[:2] or (keys[2] and (keys[2] in needle or needle in keys[2])):
-            hits.append(device)
+    hits = [d for d in list_devices_all_active(db) if _name_matches(d, needle)]
     if hits:
         return hits[0] if len(hits) == 1 else None  # birden fazla: belirsiz (emin değilim)
     return _resolve_by_tokens(list_devices_all_active(db), needle)
@@ -419,16 +415,7 @@ def compare_products(db: Session, actor: User, *, device_code: str, codes: list[
     """2-4 ürünü fiyat, stok ve uyumluluk sonucuyla yan yana koyar (FR-15). Değerlerin tümü
     veritabanından ve motordan gelir. Katalogda olmayan kod uydurulmaz, ayrıca bildirilir."""
     require_signed_in(actor)
-    unique = list(dict.fromkeys(c.strip().upper() for c in codes if c.strip()))
-    if not 2 <= len(unique) <= 4:
-        raise ValidationError("Karşılaştırma için 2 ile 4 ürün kodu gerekir.")
-    found = {p.code: p for p in db.scalars(select(Product).where(Product.code.in_(unique)))}
-    present = [found[c] for c in unique if c in found and found[c].is_active]
-    missing = tuple(c for c in unique if c not in found or not found[c].is_active)
-    if len(present) < 2:
-        raise ValidationError("Karşılaştırmak için katalogda en az 2 ürün bulunmalı.")
-    if len({p.category for p in present}) != 1:
-        raise ValidationError("Yalnız aynı kategorideki ürünler karşılaştırılır.")
+    present, missing = _select_compare_products(db, codes)
     category = present[0].category
     device = get_device(db, device_code)
     _, support = _engine_inputs(db, device, {p.code: p for p in present})
@@ -451,6 +438,33 @@ def compare_products(db: Session, actor: User, *, device_code: str, codes: list[
             )
         )
     return Comparison(device, category, tuple(rows), missing, _spec_diff(present))
+
+
+def _select_compare_products(
+    db: Session, codes: list[str]
+) -> tuple[list[Product], tuple[str, ...]]:
+    """(karşılaştırılacak aktif ürünler, katalogda bulunmayan kodlar); kurallar ihlalde hata."""
+    unique = _unique_codes(codes)
+    found = {p.code: p for p in db.scalars(select(Product).where(Product.code.in_(unique)))}
+    active = {code: p for code, p in found.items() if p.is_active}
+    present = [active[c] for c in unique if c in active]
+    missing = tuple(c for c in unique if c not in active)
+    _require_comparable(present)
+    return present, missing
+
+
+def _unique_codes(codes: list[str]) -> list[str]:
+    unique = list(dict.fromkeys(c.strip().upper() for c in codes if c.strip()))
+    if not 2 <= len(unique) <= 4:
+        raise ValidationError("Karşılaştırma için 2 ile 4 ürün kodu gerekir.")
+    return unique
+
+
+def _require_comparable(present: list[Product]) -> None:
+    if len(present) < 2:
+        raise ValidationError("Karşılaştırmak için katalogda en az 2 ürün bulunmalı.")
+    if len({p.category for p in present}) != 1:
+        raise ValidationError("Yalnız aynı kategorideki ürünler karşılaştırılır.")
 
 
 def list_devices_all_active(db: Session) -> list[DeviceModel]:
@@ -497,26 +511,34 @@ def parse_specs(text: str) -> dict[str, Any]:
     if len(lines) > MAX_SPEC_LINES:
         raise ValidationError(f"En fazla {MAX_SPEC_LINES} teknik alan girilebilir.")
     for line in lines:
-        key, sep, value = line.partition("=")
-        key, value = key.strip(), value.strip()
-        if not sep or not SPEC_KEY.fullmatch(key):
-            raise ValidationError(
-                "Teknik alan 'anahtar=değer' biçiminde olmalı; anahtar küçük harf, rakam ve _ "
-                f"içerir: {line[:40]}"
-            )
+        key, value = _split_spec_line(line)
         if key in specs:
             raise ValidationError(f"Teknik alan tekrar ediyor: {key}")
-        if value == "" or value.upper() == "NULL":
-            specs[key] = None
-        elif value[0] in "[{":
-            specs[key] = _json_value(value, key)
-        elif value.isascii() and value.isdigit():
-            specs[key] = int(value)
-        elif value.lower() in ("true", "false"):
-            specs[key] = value.lower() == "true"
-        else:
-            specs[key] = value[:200]
+        specs[key] = _spec_value(value, key)
     return specs
+
+
+def _split_spec_line(line: str) -> tuple[str, str]:
+    key, sep, value = line.partition("=")
+    key, value = key.strip(), value.strip()
+    if not sep or not SPEC_KEY.fullmatch(key):
+        raise ValidationError(
+            "Teknik alan 'anahtar=değer' biçiminde olmalı; anahtar küçük harf, rakam ve _ "
+            f"içerir: {line[:40]}"
+        )
+    return key, value
+
+
+def _spec_value(value: str, key: str) -> Any:
+    if value == "" or value.upper() == "NULL":
+        return None
+    if value[0] in "[{":
+        return _json_value(value, key)
+    if value.isascii() and value.isdigit():
+        return int(value)
+    if value.lower() in ("true", "false"):
+        return value.lower() == "true"
+    return value[:200]
 
 
 def _required_text(value: str, label: str, limit: int = 120) -> str:
