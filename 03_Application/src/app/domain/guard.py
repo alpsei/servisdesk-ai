@@ -14,7 +14,17 @@ _SERVICE_ID = re.compile(r"\bSRV-\d+(?:-\d+)?\b")
 _AMOUNT = re.compile(r"\d[\d.]*(?:,\d{1,2})?\s*TL\b")
 _STOCK = re.compile(r"stok\w*\D{0,12}?(\d+)|(\d+)\s*adet\s*stok", re.IGNORECASE)
 _DAYS = re.compile(r"(\d+(?:[.,]\d)?)\s*gün", re.IGNORECASE)
-_FORBIDDEN = ("kesinlikle", "garanti eder", "garantili", "%100", "yüzde yüz")
+# Yasaklı kesinlik/garanti ifadeleri (lower_tr uygulanmış metinde aranır). "kesin" kökü yakalanır;
+# "kesin teşhis/değil..." çekinceli kullanımı ve "kesinti" (elektrik kesintisi) serbesttir.
+# "garanti" yalnız taahhüt biçimlerinde (garanti ed-/ver-, garantili) yasaktır; "garanti kapsamı"
+# gibi ürün garantisi anlatımı serbesttir.
+_FORBIDDEN = (
+    re.compile(r"\bkesin(?!ti)\w*(?!\w)(?!\s+(?:teşhis\s+)?değil)"),
+    re.compile(r"\bgaranti\s*(?:ed|ver)\w*"),
+    re.compile(r"\bgarantili\w*"),
+    re.compile(r"%\s*100(?![0-9])"),
+    re.compile(r"\byüzde\s+(?:yüz|100)(?!\w)"),
+)
 
 
 @dataclass(frozen=True)
@@ -61,7 +71,8 @@ def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
             found.append(Violation("STOCK", match.group(0)))
     found.extend(_day_violations(text, allowed))
     lowered = lower_tr(text)
-    for phrase in _FORBIDDEN:
-        if phrase in lowered:
-            found.append(Violation("FORBIDDEN_PHRASE", phrase))
+    for pattern in _FORBIDDEN:
+        hit = pattern.search(lowered)
+        if hit:
+            found.append(Violation("FORBIDDEN_PHRASE", hit.group(0)))
     return tuple(found)

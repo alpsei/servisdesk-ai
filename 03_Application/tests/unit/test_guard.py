@@ -43,3 +43,48 @@ def test_guard_rejects_unknown_ids_amounts_stock_and_guarantee_phrases():
         assert kinds("PRD-01 " + phrase) == {"FORBIDDEN_PHRASE"}, phrase
     assert kinds("Bu kesin teşhis değildir.") == set()  # çekinceli ifade serbest
     assert kinds("Tutar 1.2.3 TL.") == {"AMOUNT"}  # okunamayan tutar doğrulanamaz → ihlal
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "phrase",
+    [
+        "Kesin uyumludur.",
+        "Kesin çözüm bu.",
+        "Bunun kesin olduğunu söyleyebilirim.",
+        "Garanti ediyorum.",
+        "Garanti ederiz.",
+        "Garanti eder.",
+        "Garantili çözüm.",
+        "Garantilidir.",
+        "Garanti veriyorum.",
+        "% 100 uyumlu.",
+        "%  100 uyumlu.",
+        "%100 uyumlu.",
+        "Yüzde yüz uyumlu.",
+        "YÜZDE  YÜZ uyumlu.",
+        "Yüzde 100 uyumlu.",
+    ],
+)
+def test_guard_catches_forbidden_phrase_variants(phrase):
+    """PR #2 bulgusu 2: kök eşleşmesi ve boşluk toleransı."""
+    assert kinds("PRD-01 " + phrase) == {"FORBIDDEN_PHRASE"}, phrase
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Bu kesin teşhis değildir.",
+        "Sonuç kesin değildir.",
+        "Elektrik kesintisi olduysa tekrar deneyin.",
+        "Ürün garanti kapsamında değerlendirilir.",
+        "Garanti süresi üreticiye bağlıdır.",
+    ],
+)
+def test_guard_allows_hedged_and_unrelated_uses(text):
+    assert kinds(text) == set(), text
