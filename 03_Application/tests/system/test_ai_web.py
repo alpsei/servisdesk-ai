@@ -290,11 +290,11 @@ def test_groq_failure_over_web_shows_fallback_note_and_rule_based_result(
     def down(*_):
         raise LLMUnavailable("HTTP 429", reason="http_429")
 
-    app.state.llm = FallbackClient(GroqClient("gsk_TEST_ANAHTAR", "m", transport=down))
+    app.state.llm = FallbackClient(GroqClient("SENTETIK-TEST-ANAHTARI", "m", transport=down))
     client = seeded_session("TECHNICIAN", 1)
     page = ask(client, csrf_from)
     assert page.status_code == 200
     assert "AI kullanılamadı, kural tabanlı sonuç" in page.text and "PRD-" in page.text
-    assert "gsk_TEST_ANAHTAR" not in page.text
+    assert "SENTETIK-TEST-ANAHTARI" not in page.text
     # paylaşılan istemci kirlenmez: sonraki istek yine önce Groq'u dener
     assert app.state.llm.fell_back is False

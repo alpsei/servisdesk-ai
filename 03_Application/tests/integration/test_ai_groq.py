@@ -19,7 +19,7 @@ from app.ai.providers import (
 )
 from app.config import Config
 
-KEY = "gsk_TEST_ANAHTAR_0123456789"  # sentetik; gerçek anahtar değildir
+KEY = "SENTETIK-TEST-ANAHTARI-0123456789"  # sentetik; gerçek anahtar değildir
 DEV = "DEV-01"
 INTENT = {"task": "hardware_search", "category": "RAM", "target_total_gb": 32, "mode": "add"}
 ok_body = lambda content: {"choices": [{"message": {"content": content}}]}  # noqa: E731
