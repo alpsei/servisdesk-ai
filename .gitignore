@@ -39,3 +39,6 @@ results.json
 .DS_Store
 .claude/settings.local.json
 coverage.xml
+
+# Serena araç dizini
+.serena/
