@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Form, Request
 from sqlalchemy.orm import Session
 
 from app.ai.pipeline import AiAnswer, run_ai
+from app.ai.readonly import read_only_session
 from app.models import User
 from app.security import get_db, require_role, verify_csrf
 from app.services import catalog
@@ -44,17 +45,18 @@ async def ai_search_run(
     db: Session = Depends(get_db),
 ):
     state = request.app.state
-    answer = await run_ai(
-        db,
-        state.write_session_factory,
-        user,
-        q,
-        device_code=device,
-        client=state.llm,
-        clock=state.clock,
-        total_timeout_s=state.config.ai_total_timeout_s,
-        known_names=(user.full_name,),
-    )
+    with read_only_session(state.session_factory) as read_db:  # AI yolu yazamaz (FR-11, BR-14)
+        answer = await run_ai(
+            read_db,
+            state.write_session_factory,
+            user,
+            q,
+            device_code=device,
+            client=state.llm,
+            clock=state.clock,
+            total_timeout_s=state.config.ai_total_timeout_s,
+            known_names=(user.full_name,),
+        )
     response = _page(request, db, user, form={"q": q, "device": device}, answer=answer)
     response.headers["Cache-Control"] = "no-store"
     return response
