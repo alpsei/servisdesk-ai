@@ -34,11 +34,16 @@ sup = pytest.mark.supporting("AI katmanı birim testi; ilgili ayrı TC yok")
         "null",
         {"task": "hardware_search", "kategori": "RAM"},  # bilinmeyen alan
         {"task": "hardware_search", "category": "HDD"},
-        {"task": "hardware_search", "category": "RAM", "budget_kurus": 5000.5},  # float
-        {"task": "hardware_search", "category": "RAM", "budget_kurus": "5000"},  # metin
+        {"task": "hardware_search", "category": "RAM", "budget_tl": 5000.5},  # float
+        {"task": "hardware_search", "category": "RAM", "budget_tl": "5000"},  # metin
         {"task": "hardware_search", "category": "RAM", "target_total_gb": True},  # bool
         {"task": "hardware_search", "category": "RAM", "target_total_gb": 0},
-        {"task": "hardware_search", "category": "RAM", "budget_kurus": -1},
+        {"task": "hardware_search", "category": "RAM", "budget_tl": -1},
+        {
+            "task": "hardware_search",
+            "category": "RAM",
+            "budget_kurus": 200000,
+        },  # eski birim alanı yok
         {"task": "hardware_search", "mode": "sil"},
         {"task": "compare", "compare_codes": ["PRD-1"]},
         {"task": "history_analysis", "fault_category": "UYDURMA"},
@@ -58,7 +63,7 @@ def test_valid_intent_parses_from_dict_and_json_text():
         "task": "hardware_search",
         "category": "RAM",
         "target_total_gb": 32,
-        "budget_kurus": 500000,
+        "budget_tl": 5000,
     }
     assert parse_intent(raw).budget_kurus == 500_000
     assert parse_intent('{"task": "out_of_scope"}').task == "out_of_scope"
@@ -75,9 +80,9 @@ def test_valid_intent_parses_from_dict_and_json_text():
         ("Masaüstü bilgisayarıma uygun bir ekran kartı lazım.", {"category": "GPU"}),
         (
             "5.000 TL'yi geçmeyecek şekilde uyumlu RAM öner.",
-            {"category": "RAM", "budget_kurus": 500_000},
+            {"category": "RAM", "budget_tl": 5000, "budget_kurus": 500_000},
         ),
-        ("Tam 5.000,50 TL'lik bütçeyle RAM", {"budget_kurus": 500_050}),
+        ("Tam 5.000,50 TL'lik bütçeyle RAM", {"budget_tl": 5000}),  # kuruş aşağı yuvarlanır
         (
             "Stokta olan 2 adet 16 GB RAM istiyorum.",
             {"module_capacity_gb": 16, "quantity": 2, "in_stock_only": True},
@@ -111,6 +116,7 @@ def test_rules_parser_never_invents_missing_fields():
     assert (
         intent.target_total_gb is None
         and intent.budget_kurus is None
+        and intent.budget_tl is None
         and intent.device_text is None
     )
 

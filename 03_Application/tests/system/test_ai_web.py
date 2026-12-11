@@ -223,7 +223,7 @@ def test_ai_and_manual_search_all_scenarios_budget_stock_special_chars(
         client,
         csrf_from,
         "4.199,99 TL bütçeyle 32 GB RAM",
-        intent={**RAM32, "budget_kurus": 419_999},
+        intent={**RAM32, "budget_tl": 4199},
     ).text
     assert "PRD-05" not in _listed(ai_short)
 

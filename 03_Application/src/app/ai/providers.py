@@ -268,7 +268,8 @@ class GroqClient:
         system = (
             "Kullanıcının donanım isteğinden yalnız şu JSON şemasına uyan TEK bir JSON nesnesi "
             f"üret: {json.dumps(schema, ensure_ascii=False)} "
-            "Ürün, fiyat veya stok uydurma; bilmediğin alanı null bırak."
+            "Ürün, fiyat veya stok uydurma; bilmediğin alanı null bırak. "
+            "budget_tl alanı TÜRK LİRASI cinsinden tam sayıdır (kuruş değil): '2000 TL' -> 2000."
         )
         if self._strict:
             strict = {

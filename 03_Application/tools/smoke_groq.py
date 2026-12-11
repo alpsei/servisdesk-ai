@@ -41,6 +41,8 @@ async def main() -> int:
         print(f"BAŞARISIZ: yanıt şemaya uymadı ({time.perf_counter() - started:.2f} sn)")
         return 1
     print(f"Niyet: {intent.model_dump(exclude_none=True)}")
+    if intent.budget_tl is not None:  # TL -> kuruş çevirisi kodla (Intent.budget_kurus)
+        print(f"Bütçe: {intent.budget_tl} TL -> {intent.budget_kurus} kuruş (kodla çevrildi)")
     print(f"Gecikme: {time.perf_counter() - started:.2f} sn")
     return 0
 

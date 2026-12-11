@@ -49,7 +49,7 @@ _HISTORY = re.compile(
 )
 _GB = re.compile(r"([0-9]{1,4})\s*gb\b")
 _QTY = re.compile(r"([0-9]{1,2})\s*adet")
-_MONEY = re.compile(r"([0-9][0-9.]*(?:,[0-9]{1,2})?)\s*(?:tl\b|lira)")
+_MONEY = re.compile(r"([0-9][0-9.]*(?:,[0-9]{1,2})?)\s*(bin\s*)?(?:tl\b|lira)")
 _BUDGET_WORD = re.compile(r"butce\w*\s*[:=]?\s*([0-9][0-9.]*(?:,[0-9]{1,2})?)\b")
 _MODEL_TOKEN = re.compile(r"\b([A-Za-z]{1,5}-[0-9]{3,5}|DEV-[0-9]{2})\b")
 _COMPARE = re.compile(r"karsilastir")
@@ -72,9 +72,16 @@ def _first(options: tuple[tuple[str, str], ...], folded: str) -> str | None:
     return min(hits)[1] if hits else None
 
 
-def _budget(folded: str) -> int | None:
+def _budget_tl(folded: str) -> int | None:
+    """Bütçe, TAM TL olarak (LLM şemasıyla aynı birim). Kuruş kısmı aşağı yuvarlanır: bütçeyi
+    asla aşmayan güvenli yön. "2 bin lira" -> 2000. Kuruşa çevirme Intent.budget_kurus'ta."""
     match = _MONEY.search(folded) or _BUDGET_WORD.search(folded)
-    return parse_display_tl(match.group(1)) if match else None
+    kurus = parse_display_tl(match.group(1)) if match else None
+    if kurus is None:
+        return None
+    if match.re is _MONEY and match.group(2):
+        kurus *= 1000
+    return kurus // 100
 
 
 def parse_query(text: str) -> dict[str, Any]:
@@ -94,9 +101,9 @@ def parse_query(text: str) -> dict[str, Any]:
         intent.update(module_capacity_gb=int(gb.group(1)), quantity=int(qty.group(1)))
     elif gb and category == "RAM":
         intent["target_total_gb"] = int(gb.group(1))
-    budget = _budget(folded)
+    budget = _budget_tl(folded)
     if budget is not None:
-        intent["budget_kurus"] = budget
+        intent["budget_tl"] = budget
     if "stokta" in folded or "stoktaki" in folded:
         intent["in_stock_only"] = True
     if re.search(r"degistir|yerine", folded):
