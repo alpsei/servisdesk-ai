@@ -170,23 +170,26 @@ def strict_schema(schema: Any) -> Any:
 Transport = Callable[[str, dict[str, str], dict[str, Any], float], dict[str, Any]]
 
 
+def _json_error_summary(text: str) -> str:
+    """JSON gövdedeki error.code/message (ya da düz error) metni; ayrıştırılamazsa boş."""
+    try:
+        error = json.loads(text).get("error")
+    except (ValueError, AttributeError):
+        return ""
+    if isinstance(error, dict):
+        return " ".join(str(error[k]) for k in ("code", "message") if error.get(k))
+    return str(error) if error else ""
+
+
 def summarize_error_body(raw: bytes | str, secrets: tuple[str, ...] = ()) -> str:
     """HTTP hata gövdesinden güvenli özet: JSON ise error.message/code, HTML ise
     `cloudflare_block`, değilse ilk 200 karakter. Verilen gizli değerler maskelenir."""
     text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
     text = text.strip()
-    summary = ""
     if text[:1] in "<" or "<html" in text[:300].lower():
         summary = "cloudflare_block"
     else:
-        try:
-            error = json.loads(text).get("error")
-            if isinstance(error, dict):
-                summary = " ".join(str(error[k]) for k in ("code", "message") if error.get(k))
-            elif error:
-                summary = str(error)
-        except (ValueError, AttributeError):
-            pass
+        summary = _json_error_summary(text)
     summary = (summary or text)[:200]
     for secret in filter(None, secrets):
         summary = summary.replace(secret, "[gizli]")

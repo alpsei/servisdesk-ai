@@ -100,12 +100,20 @@ def parse_query(text: str) -> dict[str, Any]:
     category = _first(_CATEGORIES, folded)
     if category is None:
         return {"task": "out_of_scope"}
+    return _hardware_intent(text, folded, category)
+
+
+def _ram_capacity(folded: str) -> dict[str, int]:
     gb, qty = _GB.search(folded), _QTY.search(folded)
+    if gb and qty:
+        return {"module_capacity_gb": int(gb.group(1)), "quantity": int(qty.group(1))}
+    return {"target_total_gb": int(gb.group(1))} if gb else {}
+
+
+def _hardware_intent(text: str, folded: str, category: str) -> dict[str, Any]:
     intent: dict[str, Any] = {"task": "hardware_search", "category": category}
-    if gb and qty and category == "RAM":
-        intent.update(module_capacity_gb=int(gb.group(1)), quantity=int(qty.group(1)))
-    elif gb and category == "RAM":
-        intent["target_total_gb"] = int(gb.group(1))
+    if category == "RAM":
+        intent.update(_ram_capacity(folded))
     budget = _budget_tl(folded)
     if budget is not None:
         intent["budget_tl"] = budget

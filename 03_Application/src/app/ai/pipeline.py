@@ -124,39 +124,43 @@ def _budget_text(kurus: int | None) -> str:
     return "" if kurus is None else f"{kurus // 100},{kurus % 100:02d}"
 
 
+def _search_row_payload(r) -> dict:
+    return {
+        "code": r.item.code,
+        "name": f"{r.product.brand} {r.product.model}",
+        "status": r.item.status.value,
+        "packs": r.item.packs,
+        "unit_price": format_tl(r.product.price_kurus),
+        "total": format_tl(r.item.total_kurus),
+        "stock": r.product.stock,
+        "reasons": list(r.reasons),
+    }
+
+
 def _search_payload(result: HardwareSearch, budget: int | None) -> tuple[dict, AllowedFacts, list]:
     rows = [*result.listed, *result.uncertain, *result.excluded][:20]
+    device = result.device
     payload = {
         "task": "hardware_search",
-        "device": f"{result.device.code} {result.device.brand} {result.device.model}"
-        if result.device
-        else None,
+        "device": f"{device.code} {device.brand} {device.model}" if device else None,
         "category": result.category,
         "summary": result.summary.value,
         "budget": format_tl(budget) if budget is not None else None,
-        "rows": [
-            {
-                "code": r.item.code,
-                "name": f"{r.product.brand} {r.product.model}",
-                "status": r.item.status.value,
-                "packs": r.item.packs,
-                "unit_price": format_tl(r.product.price_kurus),
-                "total": format_tl(r.item.total_kurus),
-                "stock": r.product.stock,
-                "reasons": list(r.reasons),
-            }
-            for r in rows
-        ],
+        "rows": [_search_row_payload(r) for r in rows],
     }
+    return payload, _search_allowed(rows, budget), [r.item.code for r in rows if r.item.code]
+
+
+def _search_allowed(rows: list, budget: int | None) -> AllowedFacts:
+    """Açıklamada geçebilecek kimlik/tutar/stok: yalnız doğrulanmış satırlardakiler."""
     amounts = {r.product.price_kurus for r in rows} | {r.item.total_kurus for r in rows}
     if budget is not None:
         amounts.add(budget)
-    allowed = AllowedFacts(
+    return AllowedFacts(
         product_ids=frozenset(r.item.code for r in rows),
         amounts_kurus=frozenset(amounts),
         stock_counts=frozenset(r.product.stock for r in rows) | {r.item.packs for r in rows},
     )
-    return payload, allowed, [r.item.code for r in rows if r.item.code]
 
 
 def _history_payload(result: HistoryAnalysis) -> tuple[dict, AllowedFacts, list]:
@@ -269,15 +273,21 @@ def _early(outcome: str, message: str) -> AiAnswer:
     return AiAnswer(outcome, message)
 
 
+def _resolve_search_device(db: Session, intent: Intent, device_code: str, query: str):
+    """(cihaz kodu, cihaz satırı): seçilen kod önceliklidir; yoksa önce niyetteki ad, sonra
+    (maskelenmiş) metnin kendisi kodla eşleştirilir."""
+    device = None
+    if not device_code:
+        device = catalog.resolve_device(db, intent.device_text) or catalog.resolve_device(db, query)
+    code = device_code or (device.code if device else "")
+    return code, device or (catalog.get_device(db, code) if code else None)
+
+
 def _hardware(db: Session, user: User, intent: Intent, device_code: str, query: str):
     """Donanım araması: cihaz çözümleme, hedef GB ve planner tamamen kodla."""
     if intent.category is None:
         return _early("NO_RESULT", "Hangi donanımı aradığınızı (RAM, SSD, CPU, GPU) belirtin.")
-    device = None
-    if not device_code:  # önce niyetteki ad, sonra (maskelenmiş) metnin kendisi; kodla eşleştirilir
-        device = catalog.resolve_device(db, intent.device_text) or catalog.resolve_device(db, query)
-    code = device_code or (device.code if device else "")
-    dev_row = device or (catalog.get_device(db, code) if code else None)
+    code, dev_row = _resolve_search_device(db, intent, device_code, query)
     target = _target_gb(intent, dev_row, intent.mode)
     if intent.category == "RAM" and target is None:
         return _early(
