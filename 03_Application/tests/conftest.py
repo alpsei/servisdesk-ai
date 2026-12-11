@@ -387,3 +387,58 @@ def _clear_fault_injector():
 
     yield
     hooks.injector = None
+
+
+class AiEnv:
+    """AI hattını seed'li veritabanında çalıştırır: `ask(rol, sorgu, ...)`."""
+
+    def __init__(self, app, seeded):
+        from app.ai.clock import VirtualClock
+        from app.ai.providers import FakeClient
+
+        self.app, self.seeded = app, seeded
+        self.clock = VirtualClock()
+        self.fake = FakeClient(self.clock)
+
+    def user(self, role, index=1):
+        from sqlalchemy import select
+
+        from app.models import User
+
+        cred = self.seeded.credential(role, index)
+        with self.app.state.session_factory() as db:
+            return db.scalars(select(User).where(User.email == cred.email)).one()
+
+    def ask(self, role, query, device="", client=None, index=1, timeout=55.0, names=()):
+        import asyncio
+
+        from app.ai.pipeline import run_ai
+
+        user = self.user(role, index)
+        with self.app.state.session_factory() as db:
+            return asyncio.run(
+                run_ai(
+                    db,
+                    self.app.state.write_session_factory,
+                    user,
+                    query,
+                    device_code=device,
+                    client=client or self.fake,
+                    clock=self.clock,
+                    total_timeout_s=timeout,
+                    known_names=names,
+                )
+            )
+
+    def audit_rows(self):
+        from sqlalchemy import select
+
+        from app.models import AiAuditLog
+
+        with self.app.state.session_factory() as db:
+            return list(db.scalars(select(AiAuditLog).order_by(AiAuditLog.id)))
+
+
+@pytest.fixture
+def ai(app, seeded):
+    return AiEnv(app, seeded)

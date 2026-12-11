@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from decimal import Decimal
 
 from app.domain.money import parse_display_tl
 from app.domain.text import lower_tr
@@ -12,6 +13,7 @@ _PRODUCT_ID = re.compile(r"\bPRD-\d+\b")
 _SERVICE_ID = re.compile(r"\bSRV-\d+(?:-\d+)?\b")
 _AMOUNT = re.compile(r"\d[\d.]*(?:,\d{1,2})?\s*TL\b")
 _STOCK = re.compile(r"stok\w*\D{0,12}?(\d+)|(\d+)\s*adet\s*stok", re.IGNORECASE)
+_DAYS = re.compile(r"(\d+(?:[.,]\d)?)\s*gün", re.IGNORECASE)
 _FORBIDDEN = ("kesinlikle", "garanti eder", "garantili", "%100", "yüzde yüz")
 
 
@@ -21,12 +23,23 @@ class AllowedFacts:
     service_ids: frozenset[str] = frozenset()
     amounts_kurus: frozenset[int] = frozenset()
     stock_counts: frozenset[int] = frozenset()
+    days: frozenset[Decimal] | None = None  # None: süre ifadeleri denetlenmez (geriye uyum)
 
 
 @dataclass(frozen=True)
 class Violation:
-    kind: str  # PRODUCT_ID | SERVICE_ID | AMOUNT | STOCK | FORBIDDEN_PHRASE
+    kind: str  # PRODUCT_ID | SERVICE_ID | AMOUNT | STOCK | DAYS | FORBIDDEN_PHRASE
     text: str
+
+
+def _day_violations(text: str, allowed: AllowedFacts) -> list[Violation]:
+    if allowed.days is None:
+        return []
+    return [
+        Violation("DAYS", f"{m} gün")
+        for m in _DAYS.findall(text)
+        if Decimal(m.replace(",", ".")) not in allowed.days
+    ]
 
 
 def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
@@ -46,6 +59,7 @@ def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
         count = int(match.group(1) or match.group(2))
         if count not in allowed.stock_counts:
             found.append(Violation("STOCK", match.group(0)))
+    found.extend(_day_violations(text, allowed))
     lowered = lower_tr(text)
     for phrase in _FORBIDDEN:
         if phrase in lowered:

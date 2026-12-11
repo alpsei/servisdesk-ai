@@ -24,6 +24,7 @@ STAFF_NAV = [
     ("Servisler", "/services"),
     ("Katalog", "/catalog"),
     ("Donanım arama", "/search"),
+    ("AI arama", "/ai-search"),
     ("Geçmiş analizi", "/history-analysis"),
 ]
 NAV = {
@@ -33,6 +34,7 @@ NAV = {
         ("Servislerim", "/my/services"),
         ("Katalog", "/catalog"),
         ("Donanım arama", "/search"),
+        ("AI arama", "/ai-search"),
     ],
 }
 

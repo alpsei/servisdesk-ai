@@ -1,19 +1,7 @@
 {% extends "base.html" %}
+{% from "_macros.html" import search_rows %}
 {% block title %}Donanım arama{% endblock %}
-{% macro rows_table(rows) %}
-<table class="table">
-  <thead><tr><th>Ürün</th><th class="num">Adet</th><th class="num">Toplam</th><th>Durum</th><th>Neden / not</th></tr></thead>
-  <tbody>
-  {% for r in rows %}
-  <tr><td>{{ r.product.code }} · {{ r.product.brand }} {{ r.product.model }}</td>
-      <td class="num">{{ r.item.packs }}</td><td class="num">{{ r.item.total_kurus|tl }}</td>
-      <td><span class="badge badge-{{ {'LISTED':'green','INCOMPATIBLE':'darkgray','UNCERTAIN':'orange'}.get(r.item.status.value,'gray') }}">{{ r.label }}</span></td>
-      <td>{% for t in r.reasons %}<div>{{ t }}</div>{% endfor %}{% for t in r.notes %}<div class="muted">{{ t }}</div>{% endfor %}
-          {% if r.item.compat and r.item.compat.missing_fields %}<div class="muted">Eksik veri: {{ r.item.compat.missing_fields|join(", ") }}</div>{% endif %}</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
-{% endmacro %}
+
 {% block content %}
 <h1>Donanım arama</h1>
 <form class="filters" method="get" action="/search">
@@ -42,11 +30,11 @@
 {% if result %}
 <section class="card stack">
   <p>{{ result.message }}</p>
-  {% if result.listed %}<h2>Uygun ürünler</h2>{{ rows_table(result.listed) }}{% endif %}
+  {% if result.listed %}<h2>Uygun ürünler</h2>{{ search_rows(result.listed) }}{% endif %}
   {% if result.uncertain %}<h2>Emin değilim</h2>
     <p class="muted">Bu ürünlerin uyumluluğunu eksik veri yüzünden doğrulayamıyorum; satın almadan önce kontrol edin.</p>
-    {{ rows_table(result.uncertain) }}{% endif %}
-  {% if result.excluded %}<h2>Elenenler</h2>{{ rows_table(result.excluded) }}{% endif %}
+    {{ search_rows(result.uncertain) }}{% endif %}
+  {% if result.excluded %}<h2>Elenenler</h2>{{ search_rows(result.excluded) }}{% endif %}
   <p class="muted">Uyumluluk kararı kayıtlı teknik veriden kurallarla verilir; yapay zekâ karar vermez.</p>
 </section>
 {% else %}{% if not error %}<p class="muted">Cihaz modelinizi ve aradığınız kategoriyi seçin.</p>{% endif %}{% endif %}

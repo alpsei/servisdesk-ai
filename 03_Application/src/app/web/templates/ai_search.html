@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import search_rows, compare_table %}
+{% block title %}AI arama{% endblock %}
+{% block content %}
+<h1>AI arama</h1>
+{% if not ai_enabled %}
+<div class="notice notice-warn" role="status">AI kapalı (kural tabanlı mod): isteğiniz anahtar kelimelerle çözümleniyor, açıklama şablon metindir. Sonuçlar yine aynı doğrulanmış uyumluluk kurallarından gelir.</div>
+{% endif %}
+<form class="card stack" method="post" action="/ai-search">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="field"><label for="q">Ne arıyorsunuz?</label>
+    <textarea id="q" name="q" rows="3" maxlength="500" required>{{ form.q }}</textarea>
+    <p class="hint">Örn. “32 GB RAM yapmak istiyorum” veya “5.000 TL bütçeyle uyumlu RAM”.</p></div>
+  <div class="field"><label for="device">Cihaz modeli (önerilir)</label>
+    <select id="device" name="device">
+      <option value="">Metinden bul</option>
+      {% for d in devices %}<option value="{{ d.code }}"{% if d.code == form.device %} selected{% endif %}>{{ d.code }} · {{ d.brand }} {{ d.model }}</option>{% endfor %}
+    </select></div>
+  <button class="btn btn-primary" type="submit">Ara</button>
+</form>
+{% if answer %}
+<section class="card stack" aria-live="polite">
+  {% if answer.outcome in ("TIMEOUT", "ERROR", "REFUSED") %}
+  <div class="notice notice-error" role="alert">{{ answer.message }}</div>
+  <p><a href="/search">Manuel aramaya geç →</a></p>
+  {% else %}
+  <p><strong>{{ answer.message }}</strong></p>
+  {% if answer.explanation %}
+  <p>{{ answer.explanation }}</p>
+  <p class="muted">{{ "AI açıklaması (rakamlar doğrulandı)" if answer.explanation_source == "llm" else "Şablon açıklama" }}{% if answer.guard_hits %} · AI metni doğrulanamadığı için atıldı{% endif %}</p>
+  {% endif %}
+  {% if answer.search %}
+    {% if answer.search.listed %}<h2>Uygun ürünler</h2>{{ search_rows(answer.search.listed) }}{% endif %}
+    {% if answer.search.uncertain %}<h2>Emin değilim</h2>
+      <p class="muted">Bu ürünlerin uyumluluğunu eksik veri yüzünden doğrulayamıyorum.</p>{{ search_rows(answer.search.uncertain) }}{% endif %}
+    {% if answer.search.excluded %}<h2>Elenenler</h2>{{ search_rows(answer.search.excluded) }}{% endif %}
+  {% elif answer.history %}
+    {% set st = answer.history.stats %}
+    <dl class="facts">
+      <dt>Uygun kayıt</dt><dd>{{ st.usable_count }}</dd>
+      {% if st.sufficient %}<dt>Ortalama ücret</dt><dd>{{ st.avg_cost_kurus|tl }}</dd>
+      <dt>Ortalama süre</dt><dd>{{ st.avg_days|string|replace(".", ",") }} gün</dd>
+      <dt>Kaynak kayıtlar</dt><dd>{{ st.source_ids|join(", ") }}</dd>{% endif %}
+    </dl>
+  {% elif answer.comparison %}{{ compare_table(answer.comparison) }}{% endif %}
+  {% endif %}
+  <p class="muted">Sağlayıcı: {{ answer.provider }} · {{ "%.1f"|format(answer.elapsed_s) }} sn. Uyumluluk, fiyat, stok ve ortalamalar kodla hesaplanır; yapay zekâ karar vermez.</p>
+</section>
+{% endif %}
+{% endblock %}

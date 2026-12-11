@@ -10,11 +10,13 @@ from starlette.staticfiles import StaticFiles
 
 # Modeller içe aktarılınca tablolar Base'e kaydolur.
 from app import models as _models  # noqa: F401  # pylint: disable=unused-import
+from app.ai.clock import RealClock
+from app.ai.providers import build_client
 from app.config import Config
 from app.db import Base, make_engine, make_session_factory, make_write_session_factory
 from app.security import RedirectTo
 from app.services.errors import ForbiddenError, NotFoundError
-from app.web import admin_routes, auth, catalog_routes, pages, service_routes
+from app.web import admin_routes, ai_routes, auth, catalog_routes, pages, service_routes
 from app.web.templating import BASE_DIR, render
 
 ERROR_TEXTS = {
@@ -41,6 +43,8 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
     app.state.write_session_factory = make_write_session_factory(engine)
+    app.state.clock = RealClock()
+    app.state.llm = build_client(config, app.state.clock)  # varsayılan: rules (AI'sız)
 
     app.add_middleware(
         SessionMiddleware,
@@ -64,6 +68,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.include_router(service_routes.router)
     app.include_router(admin_routes.router)
     app.include_router(catalog_routes.router)
+    app.include_router(ai_routes.router)
 
     @app.exception_handler(RedirectTo)
     async def handle_redirect(_request: Request, exc: RedirectTo):

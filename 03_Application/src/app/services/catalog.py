@@ -12,11 +12,12 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session, sessionmaker
 
+from app.domain.compat.engine import check_compatibility
 from app.domain.compat.filters import ListingStatus
 from app.domain.compat.planner import CatalogProduct, PlanItem, PlanResult, PlanSummary, plan
 from app.domain.errors import ValidationError
 from app.domain.money import format_tl, tl_to_kurus
-from app.domain.text import lower_tr
+from app.domain.text import fold_tr
 from app.models import CATEGORIES, ROLES, CatalogAudit, DeviceCpuSupport, DeviceModel, Product, User
 from app.services.errors import ForbiddenError, NotFoundError
 from app.services.permissions import require_admin
@@ -46,7 +47,7 @@ def require_signed_in(actor: User) -> None:
 
 def _fold(text: str) -> str:
     """Arama için büyük-küçük harf ve noktalı/noktasız ı farkını eler (KINGSTON = Kingston)."""
-    return lower_tr(text).replace("ı", "i")
+    return fold_tr(text)
 
 
 def _matches(query: str, *values: str | None) -> bool:
@@ -299,3 +300,76 @@ def _summary_message(summary: PlanSummary, device: DeviceModel | None) -> str:
         PlanSummary.NO_SUITABLE_PRODUCT: "Uygun ürün bulunamadı; elenme nedenleri aşağıda.",
         PlanSummary.NO_PRODUCT_IN_CATALOG: "Bu kategoride katalogda ürün bulunamadı.",
     }[summary]
+
+
+# ------------------------------------------------------------------ cihaz çözümleme, karşılaştırma
+def get_device(db: Session, code: str) -> DeviceModel | None:
+    return db.scalars(select(DeviceModel).where(DeviceModel.code == code)).first()
+
+
+def resolve_device(db: Session, text: str | None) -> DeviceModel | None:
+    """Serbest metindeki cihaz adını kodla eşler (LLM değil; §5.6). Tek eşleşme yoksa None."""
+    needle = _fold(text or "").strip()
+    if len(needle) < 3:
+        return None
+    hits = []
+    for device in db.scalars(select(DeviceModel).order_by(DeviceModel.code)):
+        keys = [_fold(device.code), _fold(device.model_code or ""), _fold(device.model)]
+        if needle in keys[:2] or (keys[2] and (keys[2] in needle or needle in keys[2])):
+            hits.append(device)
+    return hits[0] if len(hits) == 1 else None
+
+
+@dataclass(frozen=True)
+class CompareRow:
+    product: Product
+    verdict: str  # COMPATIBLE | INCOMPATIBLE | UNCERTAIN (kod kararı)
+    reasons: tuple[str, ...]
+    notes: tuple[str, ...]
+    missing: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Comparison:
+    device: DeviceModel | None
+    category: str
+    rows: tuple[CompareRow, ...]
+    not_found: tuple[str, ...]
+
+
+def compare_products(db: Session, actor: User, *, device_code: str, codes: list[str]) -> Comparison:
+    """2-4 ürünü fiyat, stok ve uyumluluk sonucuyla yan yana koyar (FR-15). Değerlerin tümü
+    veritabanından ve motordan gelir. Katalogda olmayan kod uydurulmaz, ayrıca bildirilir."""
+    require_signed_in(actor)
+    unique = list(dict.fromkeys(c.strip().upper() for c in codes if c.strip()))
+    if not 2 <= len(unique) <= 4:
+        raise ValidationError("Karşılaştırma için 2 ile 4 ürün kodu gerekir.")
+    found = {p.code: p for p in db.scalars(select(Product).where(Product.code.in_(unique)))}
+    present = [found[c] for c in unique if c in found and found[c].is_active]
+    missing = tuple(c for c in unique if c not in found or not found[c].is_active)
+    if len(present) < 2:
+        raise ValidationError("Karşılaştırmak için katalogda en az 2 ürün bulunmalı.")
+    if len({p.category for p in present}) != 1:
+        raise ValidationError("Yalnız aynı kategorideki ürünler karşılaştırılır.")
+    category = present[0].category
+    device = db.scalars(select(DeviceModel).where(DeviceModel.code == device_code)).first()
+    _, support = _engine_inputs(db, device, {p.code: p for p in present})
+    rows = []
+    for product in present:
+        result = check_compatibility(
+            category,
+            device_specs(device) if device else None,
+            product.specs or {},
+            product_key=product.id,
+            support=support,
+        )
+        rows.append(
+            CompareRow(
+                product,
+                result.verdict.value,
+                result.reasons,
+                result.notes,
+                result.missing_fields,
+            )
+        )
+    return Comparison(device, category, tuple(rows), missing)

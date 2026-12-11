@@ -100,6 +100,34 @@ def product_update(
     return RedirectResponse(f"/catalog/products/{code}", status_code=303)
 
 
+@router.get("/search/compare")
+def compare_page(
+    request: Request,
+    device: str = "",
+    codes: str = "",
+    user: User = Depends(any_user),
+    db: Session = Depends(get_db),
+):
+    result, error = None, None
+    if codes:
+        try:
+            result = catalog.compare_products(
+                db, user, device_code=device, codes=codes.replace(",", " ").split()
+            )
+        except DomainError as exc:
+            error = str(exc)
+    return render(
+        request,
+        "compare.html",
+        user=user,
+        result=result,
+        devices=catalog.list_devices(db, user),
+        form={"device": device, "codes": codes},
+        error=error,
+        status_code=400 if error else 200,
+    )
+
+
 @router.get("/search")
 def search_page(
     request: Request,
