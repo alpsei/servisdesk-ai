@@ -4,36 +4,37 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 316 items
+collected 332 items
 
 tests\unit\test_ai_timeout.py ..                                         [  0%]
-tests\unit\test_ai_units.py ............................................ [ 14%]
-.....                                                                    [ 16%]
-tests\unit\test_ascii_digits.py .................                        [ 21%]
-tests\unit\test_compat_cpu_gpu.py ..                                     [ 22%]
-tests\unit\test_compat_ram.py .....                                      [ 23%]
-tests\unit\test_compat_ssd.py .                                          [ 24%]
-tests\unit\test_guard.py ........................................        [ 36%]
-tests\unit\test_history_stats.py ..                                      [ 37%]
-tests\unit\test_pii.py .                                                 [ 37%]
-tests\unit\test_planner_filters.py ..                                    [ 38%]
-tests\unit\test_pricing.py ......                                        [ 40%]
-tests\unit\test_reports.py .                                             [ 40%]
-tests\unit\test_security.py .                                            [ 40%]
-tests\unit\test_state_machine.py ......                                  [ 42%]
-tests\unit\test_tracking.py .                                            [ 43%]
-tests\unit\test_validation_stock.py ..                                   [ 43%]
-tests\unit\test_xlsx_to_json.py ..........                               [ 46%]
-tests\integration\test_ai_pipeline.py .................................  [ 57%]
-tests\integration\test_ai_tc_full.py ......                              [ 59%]
-tests\integration\test_catalog_search.py ............................... [ 68%]
-....                                                                     [ 70%]
-tests\integration\test_first_login.py .                                  [ 70%]
-tests\integration\test_seed.py .............                             [ 74%]
-tests\integration\test_service_flow.py ......                            [ 76%]
-tests\integration\test_service_stats.py .                                [ 76%]
-tests\system\test_ai_web.py ..............                               [ 81%]
-tests\system\test_catalog_admin.py ..........................            [ 89%]
+tests\unit\test_ai_units.py ............................................ [ 13%]
+....                                                                     [ 15%]
+tests\unit\test_ascii_digits.py .................                        [ 20%]
+tests\unit\test_compat_cpu_gpu.py ..                                     [ 20%]
+tests\unit\test_compat_ram.py .....                                      [ 22%]
+tests\unit\test_compat_ssd.py .                                          [ 22%]
+tests\unit\test_guard.py ........................................        [ 34%]
+tests\unit\test_history_stats.py ..                                      [ 35%]
+tests\unit\test_pii.py .                                                 [ 35%]
+tests\unit\test_planner_filters.py ..                                    [ 36%]
+tests\unit\test_pricing.py ......                                        [ 37%]
+tests\unit\test_reports.py .                                             [ 38%]
+tests\unit\test_security.py .                                            [ 38%]
+tests\unit\test_state_machine.py ......                                  [ 40%]
+tests\unit\test_tracking.py .                                            [ 40%]
+tests\unit\test_validation_stock.py ..                                   [ 41%]
+tests\unit\test_xlsx_to_json.py ..........                               [ 44%]
+tests\integration\test_ai_groq.py ................                       [ 49%]
+tests\integration\test_ai_pipeline.py .................................  [ 59%]
+tests\integration\test_ai_tc_full.py ......                              [ 60%]
+tests\integration\test_catalog_search.py ............................... [ 70%]
+....                                                                     [ 71%]
+tests\integration\test_first_login.py .                                  [ 71%]
+tests\integration\test_seed.py .............                             [ 75%]
+tests\integration\test_service_flow.py ......                            [ 77%]
+tests\integration\test_service_stats.py .                                [ 77%]
+tests\system\test_ai_web.py ...............                              [ 82%]
+tests\system\test_catalog_admin.py ..........................            [ 90%]
 tests\system\test_catalog_web.py ......................                  [ 96%]
 tests\system\test_login_roles.py .                                       [ 96%]
 tests\system\test_service_flow_web.py ......                             [ 98%]
@@ -48,8 +49,8 @@ src\app\__init__.py                     0      0      0      0   100%
 src\app\ai\__init__.py                  0      0      0      0   100%
 src\app\ai\clock.py                    33      0      2      0   100%
 src\app\ai\intent.py                   36      0      4      0   100%
-src\app\ai\pipeline.py                241     12     52      3    94%   87-88, 109-115, 119, 273, 312
-src\app\ai\providers.py                85      2     14      0    98%   43, 104
+src\app\ai\pipeline.py                246     12     52      3    94%   88-89, 110-116, 120, 274, 313
+src\app\ai\providers.py               168     12     24      2    93%   51, 112, 158, 161-166, 254->269, 273, 278-279
 src\app\ai\readonly.py                 12      0      0      0   100%
 src\app\ai\rules.py                    57      0     24      0   100%
 src\app\cli.py                         56      2     10      1    95%   32-33
@@ -104,14 +105,14 @@ src\app\web\pages.py                   19      2      0      0    89%   19, 30
 src\app\web\service_routes.py         129      3     10      0    98%   103, 114-115
 src\app\web\templating.py              21      0      0      0   100%
 -------------------------------------------------------------------------------
-TOTAL                                3029     88    710     51    96%
+TOTAL                                3117     98    720     53    96%
 Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_all.xml
-======================= 316 passed in 100.73s (0:01:40) =======================
+======================= 332 passed in 96.36s (0:01:36) ========================
 [exit 0]
 
 $ python tools/check_coverage.py cov_all.xml --stmt 80 --branch 70
-Statement: %97.1 (eşik %80)
-Branch:    %91.7 (eşik %70)
+Statement: %96.9 (eşik %80)
+Branch:    %91.5 (eşik %70)
 Kapsam eşikleri sağlandı.
 [exit 0]
 
@@ -121,36 +122,37 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 316 items
+collected 332 items
 
 tests\unit\test_ai_timeout.py ..                                         [  0%]
-tests\unit\test_ai_units.py ............................................ [ 14%]
-.....                                                                    [ 16%]
-tests\unit\test_ascii_digits.py .................                        [ 21%]
-tests\unit\test_compat_cpu_gpu.py ..                                     [ 22%]
-tests\unit\test_compat_ram.py .....                                      [ 23%]
-tests\unit\test_compat_ssd.py .                                          [ 24%]
-tests\unit\test_guard.py ........................................        [ 36%]
-tests\unit\test_history_stats.py ..                                      [ 37%]
-tests\unit\test_pii.py .                                                 [ 37%]
-tests\unit\test_planner_filters.py ..                                    [ 38%]
-tests\unit\test_pricing.py ......                                        [ 40%]
-tests\unit\test_reports.py .                                             [ 40%]
-tests\unit\test_security.py .                                            [ 40%]
-tests\unit\test_state_machine.py ......                                  [ 42%]
-tests\unit\test_tracking.py .                                            [ 43%]
-tests\unit\test_validation_stock.py ..                                   [ 43%]
-tests\unit\test_xlsx_to_json.py ..........                               [ 46%]
-tests\integration\test_ai_pipeline.py .................................  [ 57%]
-tests\integration\test_ai_tc_full.py ......                              [ 59%]
-tests\integration\test_catalog_search.py ............................... [ 68%]
-....                                                                     [ 70%]
-tests\integration\test_first_login.py .                                  [ 70%]
-tests\integration\test_seed.py .............                             [ 74%]
-tests\integration\test_service_flow.py ......                            [ 76%]
-tests\integration\test_service_stats.py .                                [ 76%]
-tests\system\test_ai_web.py ..............                               [ 81%]
-tests\system\test_catalog_admin.py ..........................            [ 89%]
+tests\unit\test_ai_units.py ............................................ [ 13%]
+....                                                                     [ 15%]
+tests\unit\test_ascii_digits.py .................                        [ 20%]
+tests\unit\test_compat_cpu_gpu.py ..                                     [ 20%]
+tests\unit\test_compat_ram.py .....                                      [ 22%]
+tests\unit\test_compat_ssd.py .                                          [ 22%]
+tests\unit\test_guard.py ........................................        [ 34%]
+tests\unit\test_history_stats.py ..                                      [ 35%]
+tests\unit\test_pii.py .                                                 [ 35%]
+tests\unit\test_planner_filters.py ..                                    [ 36%]
+tests\unit\test_pricing.py ......                                        [ 37%]
+tests\unit\test_reports.py .                                             [ 38%]
+tests\unit\test_security.py .                                            [ 38%]
+tests\unit\test_state_machine.py ......                                  [ 40%]
+tests\unit\test_tracking.py .                                            [ 40%]
+tests\unit\test_validation_stock.py ..                                   [ 41%]
+tests\unit\test_xlsx_to_json.py ..........                               [ 44%]
+tests\integration\test_ai_groq.py ................                       [ 49%]
+tests\integration\test_ai_pipeline.py .................................  [ 59%]
+tests\integration\test_ai_tc_full.py ......                              [ 60%]
+tests\integration\test_catalog_search.py ............................... [ 70%]
+....                                                                     [ 71%]
+tests\integration\test_first_login.py .                                  [ 71%]
+tests\integration\test_seed.py .............                             [ 75%]
+tests\integration\test_service_flow.py ......                            [ 77%]
+tests\integration\test_service_stats.py .                                [ 77%]
+tests\system\test_ai_web.py ...............                              [ 82%]
+tests\system\test_catalog_admin.py ..........................            [ 90%]
 tests\system\test_catalog_web.py ......................                  [ 96%]
 tests\system\test_login_roles.py .                                       [ 96%]
 tests\system\test_service_flow_web.py ......                             [ 98%]
@@ -160,7 +162,7 @@ tests\system\test_service_gaps_web.py ....                               [100%]
 ______________ coverage: platform win32, python 3.12.10-final-0 _______________
 
 Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_svc.xml
-======================= 316 passed in 96.51s (0:01:36) ========================
+======================= 332 passed in 98.98s (0:01:38) ========================
 [exit 0]
 
 $ python tools/check_coverage.py cov_svc.xml --stmt 80 --branch 70
@@ -175,36 +177,37 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 316 items
+collected 332 items
 
 tests\unit\test_ai_timeout.py ..                                         [  0%]
-tests\unit\test_ai_units.py ............................................ [ 14%]
-.....                                                                    [ 16%]
-tests\unit\test_ascii_digits.py .................                        [ 21%]
-tests\unit\test_compat_cpu_gpu.py ..                                     [ 22%]
-tests\unit\test_compat_ram.py .....                                      [ 23%]
-tests\unit\test_compat_ssd.py .                                          [ 24%]
-tests\unit\test_guard.py ........................................        [ 36%]
-tests\unit\test_history_stats.py ..                                      [ 37%]
-tests\unit\test_pii.py .                                                 [ 37%]
-tests\unit\test_planner_filters.py ..                                    [ 38%]
-tests\unit\test_pricing.py ......                                        [ 40%]
-tests\unit\test_reports.py .                                             [ 40%]
-tests\unit\test_security.py .                                            [ 40%]
-tests\unit\test_state_machine.py ......                                  [ 42%]
-tests\unit\test_tracking.py .                                            [ 43%]
-tests\unit\test_validation_stock.py ..                                   [ 43%]
-tests\unit\test_xlsx_to_json.py ..........                               [ 46%]
-tests\integration\test_ai_pipeline.py .................................  [ 57%]
-tests\integration\test_ai_tc_full.py ......                              [ 59%]
-tests\integration\test_catalog_search.py ............................... [ 68%]
-....                                                                     [ 70%]
-tests\integration\test_first_login.py .                                  [ 70%]
-tests\integration\test_seed.py .............                             [ 74%]
-tests\integration\test_service_flow.py ......                            [ 76%]
-tests\integration\test_service_stats.py .                                [ 76%]
-tests\system\test_ai_web.py ..............                               [ 81%]
-tests\system\test_catalog_admin.py ..........................            [ 89%]
+tests\unit\test_ai_units.py ............................................ [ 13%]
+....                                                                     [ 15%]
+tests\unit\test_ascii_digits.py .................                        [ 20%]
+tests\unit\test_compat_cpu_gpu.py ..                                     [ 20%]
+tests\unit\test_compat_ram.py .....                                      [ 22%]
+tests\unit\test_compat_ssd.py .                                          [ 22%]
+tests\unit\test_guard.py ........................................        [ 34%]
+tests\unit\test_history_stats.py ..                                      [ 35%]
+tests\unit\test_pii.py .                                                 [ 35%]
+tests\unit\test_planner_filters.py ..                                    [ 36%]
+tests\unit\test_pricing.py ......                                        [ 37%]
+tests\unit\test_reports.py .                                             [ 38%]
+tests\unit\test_security.py .                                            [ 38%]
+tests\unit\test_state_machine.py ......                                  [ 40%]
+tests\unit\test_tracking.py .                                            [ 40%]
+tests\unit\test_validation_stock.py ..                                   [ 41%]
+tests\unit\test_xlsx_to_json.py ..........                               [ 44%]
+tests\integration\test_ai_groq.py ................                       [ 49%]
+tests\integration\test_ai_pipeline.py .................................  [ 59%]
+tests\integration\test_ai_tc_full.py ......                              [ 60%]
+tests\integration\test_catalog_search.py ............................... [ 70%]
+....                                                                     [ 71%]
+tests\integration\test_first_login.py .                                  [ 71%]
+tests\integration\test_seed.py .............                             [ 75%]
+tests\integration\test_service_flow.py ......                            [ 77%]
+tests\integration\test_service_stats.py .                                [ 77%]
+tests\system\test_ai_web.py ...............                              [ 82%]
+tests\system\test_catalog_admin.py ..........................            [ 90%]
 tests\system\test_catalog_web.py ......................                  [ 96%]
 tests\system\test_login_roles.py .                                       [ 96%]
 tests\system\test_service_flow_web.py ......                             [ 98%]
@@ -218,8 +221,8 @@ Name                            Stmts   Miss Branch BrPart  Cover   Missing
 src\app\ai\__init__.py              0      0      0      0   100%
 src\app\ai\clock.py                33      0      2      0   100%
 src\app\ai\intent.py               36      0      4      0   100%
-src\app\ai\pipeline.py            241     12     52      3    94%   87-88, 109-115, 119, 273, 312
-src\app\ai\providers.py            85      2     14      0    98%   43, 104
+src\app\ai\pipeline.py            246     12     52      3    94%   88-89, 110-116, 120, 274, 313
+src\app\ai\providers.py           168     12     24      2    93%   51, 112, 158, 161-166, 254->269, 273, 278-279
 src\app\ai\readonly.py             12      0      0      0   100%
 src\app\ai\rules.py                57      0     24      0   100%
 src\app\cli.py                     56      2     10      1    95%   32-33
@@ -228,13 +231,13 @@ src\app\services\seed.py          154      2     36      2    98%   227, 274
 src\app\web\ai_routes.py           26      0      0      0   100%
 src\app\web\catalog_routes.py      93      5      6      2    93%   32-33, 117-118, 149, 199->206, 231->245
 ---------------------------------------------------------------------------
-TOTAL                            1093     36    244     16    96%
+TOTAL                            1181     46    254     18    95%
 Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_ai.xml
-======================= 316 passed in 99.58s (0:01:39) ========================
+======================= 332 passed in 99.21s (0:01:39) ========================
 [exit 0]
 
 $ python tools/check_coverage.py cov_ai.xml --stmt 80 --branch 70
-Statement: %96.7 (eşik %80)
-Branch:    %92.6 (eşik %70)
+Statement: %96.1 (eşik %80)
+Branch:    %92.1 (eşik %70)
 Kapsam eşikleri sağlandı.
 [exit 0]
