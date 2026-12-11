@@ -216,7 +216,7 @@ def _template_search(result: HardwareSearch) -> str:
             f"{where}{result.category} aramasında {len(result.listed)} uygun ürün var. "
             f"En düşük toplam: {best.item.code} ({format_tl(best.item.total_kurus)})."
         )
-    if result.uncertain:
+    if result.uncertain and result.listed:  # yalnız belirsizse mesaj bunu zaten söylüyor
         parts.append(
             f"{len(result.uncertain)} ürünün uyumluluğunu eksik veri yüzünden doğrulayamadım "
             "(emin değilim)."
@@ -252,7 +252,7 @@ def _template_compare(result: Comparison) -> str:
 
 # --------------------------------------------------------------------------- doğrulanmış sonucu kur
 @dataclass(frozen=True)
-class _Verified:
+class _Verified:  # pylint: disable=too-many-instance-attributes
     """Kodun ürettiği sonuç: LLM'e giden yük, guard izinleri, kaynak ID'leri, şablon metin."""
 
     outcome: str
@@ -262,6 +262,7 @@ class _Verified:
     cited: list[str]
     template: str
     view: dict[str, Any]
+    explain: bool = True  # False: açıklama gösterilmez (örn. cihaz çözülmedi, LLM çağrılmaz)
 
 
 def _early(outcome: str, message: str) -> AiAnswer:
@@ -305,6 +306,7 @@ def _hardware(db: Session, user: User, intent: Intent, device_code: str, query: 
         cited,
         _template_search(result),
         {"search": result},
+        explain=result.device is not None,
     )
 
 
@@ -431,7 +433,10 @@ async def _flow(ctx: _Ctx, redacted: str, cited: list[str]) -> AiAnswer:
         return replace(verified, intent=intent)
     cited.extend(verified.cited)
     remaining = ctx.budget - (ctx.clock.now() - ctx.start)
-    text, source, hits = await _explain(verified, intent.task, ctx.client, ctx.clock, remaining)
+    if verified.explain:
+        text, source, hits = await _explain(verified, intent.task, ctx.client, ctx.clock, remaining)
+    else:
+        text, source, hits = "", "", ()
     return AiAnswer(
         verified.outcome,
         verified.message,

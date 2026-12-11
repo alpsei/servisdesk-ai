@@ -255,9 +255,10 @@ def _group_rows(
         )
         for item in result.items
     ]
+    over_budget = any(r.item.status is ListingStatus.EXCLUDED_BUDGET for r in rows)
     return HardwareSearch(
         result.summary,
-        _summary_message(result.summary, device),
+        _summary_message(result.summary, device, budget if over_budget else None),
         device,
         category,
         tuple(r for r in rows if r.item.status is ListingStatus.LISTED),
@@ -300,9 +301,21 @@ def _engine_inputs(db: Session, device: DeviceModel | None, products: dict[str, 
     return catalog, support
 
 
-def _summary_message(summary: PlanSummary, device: DeviceModel | None) -> str:
+def _summary_message(
+    summary: PlanSummary, device: DeviceModel | None, over_budget: int | None = None
+) -> str:
     if device is None:
         return "Cihaz modeli bulunamadı; listeden bir cihaz modeli seçin."
+    if over_budget is not None and summary is PlanSummary.NO_SUITABLE_PRODUCT:
+        return (
+            f"Bütçenize ({format_tl(over_budget)}) uyan uyumlu ürün yok; "
+            "bütçeyi aşan ürünler aşağıda."
+        )
+    if over_budget is not None and summary is PlanSummary.UNCERTAIN:
+        return (
+            f"Bütçenize ({format_tl(over_budget)}) uyan doğrulanmış uyumlu ürün yok; bütçeyi "
+            "aşan ürünler ve uyumluluğu doğrulayamadığım (emin olmadığım) ürünler aşağıda."
+        )
     return {
         PlanSummary.OK: "Cihazınızla uyumlu ürünler listelendi.",
         PlanSummary.UNCERTAIN: (

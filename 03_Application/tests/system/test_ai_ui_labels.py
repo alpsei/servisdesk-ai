@@ -39,7 +39,7 @@ def test_missing_data_page_shows_each_message_once_and_no_english_field_names(
     assert "Takılı RAM (GB)" in text and "Boş RAM yuvası" in text
     # Mesaj ve açıklama aynı cümleyse tek sefer gösterilir
     assert text.count("Cihaz veya ürün verisi eksik olduğu için") == 1
-    assert text.count("ürünün uyumluluğunu eksik veri yüzünden doğrulayamadım") == 1
+    assert text.count("doğrulayam") == 1  # "emin değilim" bilgisi tek cümlede
 
 
 @pytest.mark.tc("TC-S-08")

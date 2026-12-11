@@ -25,15 +25,21 @@
   <div class="notice notice-error" role="alert">{{ answer.message }}</div>
   <p><a href="/search">Manuel aramaya geç →</a></p>
   {% else %}
+  {% set device = (answer.search.device if answer.search else (answer.comparison.device if answer.comparison else none)) %}
+  {% set unresolved = answer.search and not answer.search.device %}
+  {% if device %}<p class="muted">Cihaz: {{ device.code }} · {{ device.brand }} {{ device.model }}</p>{% endif %}
   <p><strong>{{ answer.message|localize }}</strong></p>
+  {% if unresolved %}
+  <p><a href="/search">Manuel aramaya geç →</a></p>
+  {% else %}
   {% if answer.explanation and answer.explanation != answer.message %}
   <p>{{ answer.explanation|localize }}</p>
-  <p class="muted">{{ "AI açıklaması (rakamlar doğrulandı)" if answer.explanation_source == "llm" else "Şablon açıklama" }}{% if answer.guard_hits %} · AI metni doğrulanamadığı için atıldı{% endif %}</p>
+  <p class="muted">{{ "AI açıklaması (rakamlar doğrulandı)" if answer.explanation_source == "llm" else "Şablon açıklama" }}</p>
   {% endif %}
+  {% if answer.guard_hits %}<p class="muted">AI metni doğrulanamadığı için atıldı (kural: {{ answer.guard_hits|map("replace", "STOCK", "stok sayısı")|map("replace", "AMOUNT", "tutar")|map("replace", "PRODUCT_ID", "ürün kodu")|map("replace", "SERVICE_ID", "servis kodu")|map("replace", "DAYS", "gün sayısı")|map("replace", "NON_ASCII_DIGIT", "ASCII olmayan rakam")|map("replace", "FORBIDDEN_PHRASE", "kesinlik/garanti ifadesi")|join(", ") }}).</p>{% endif %}
   {% if answer.search %}
     {% if answer.search.listed %}<h2>Uygun ürünler</h2>{{ search_rows(answer.search.listed) }}{% endif %}
-    {% if answer.search.uncertain %}<h2>Emin değilim</h2>
-      <p class="muted">Bu ürünlerin uyumluluğunu eksik veri yüzünden doğrulayamıyorum.</p>{{ search_rows(answer.search.uncertain) }}{% endif %}
+    {% if answer.search.uncertain %}<h2>Emin değilim</h2>{{ search_rows(answer.search.uncertain) }}{% endif %}
     {% if answer.search.excluded %}<h2>Elenenler</h2>{{ search_rows(answer.search.excluded) }}{% endif %}
   {% elif answer.history %}
     {% set st = answer.history.stats %}
@@ -44,6 +50,7 @@
       <dt>Kaynak kayıtlar</dt><dd>{{ st.source_ids|join(", ") }}</dd>{% endif %}
     </dl>
   {% elif answer.comparison %}{{ compare_table(answer.comparison) }}{% endif %}
+  {% endif %}
   {% endif %}
   <p class="muted">Sağlayıcı: {{ answer.provider }} · {{ "%.1f"|format(answer.elapsed_s) }} sn. Uyumluluk, fiyat, stok ve ortalamalar kodla hesaplanır; yapay zekâ karar vermez.</p>
 </section>
