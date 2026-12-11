@@ -19,10 +19,12 @@ from app.services.queries import (
     list_my_services,
     list_services,
 )
+from app.services.staff import list_technicians
 from app.web.templating import STATUS_LABELS, render
 
 router = APIRouter()
 staff_only = require_role("ADMIN", "TECHNICIAN")
+admin_only = require_role("ADMIN")
 customer_only = require_role("CUSTOMER")
 csrf = Depends(verify_csrf)
 QUOTE_ROWS = 4
@@ -44,7 +46,16 @@ def _error_status(exc: DomainError) -> int:
 def _detail_page(request, user, db, tracking_no, status_code=200, **ctx):
     detail = get_service_detail(db, user, tracking_no)
     template = "my_service_detail.html" if user.role == "CUSTOMER" else "service_detail.html"
-    return render(request, template, user=user, detail=detail, status_code=status_code, **ctx)
+    technicians = list_technicians(db, user) if user.role == "ADMIN" else []
+    return render(
+        request,
+        template,
+        user=user,
+        detail=detail,
+        technicians=technicians,
+        status_code=status_code,
+        **ctx,
+    )
 
 
 def _run(
@@ -68,11 +79,12 @@ def services_list(
     status: str = "",
     q: str = "",
     page: int = 1,
+    mine: bool = False,
     user: User = Depends(staff_only),
     db: Session = Depends(get_db),
 ):
     status = status if status in STATUS_LABELS else ""
-    rows = list_services(db, user, status or None, q, page)
+    rows = list_services(db, user, status or None, q, page, mine)
     return render(
         request,
         "services_list.html",
@@ -81,6 +93,7 @@ def services_list(
         status=status,
         q=q,
         page=page,
+        mine=mine,
         statuses=STATUS_LABELS,
     )
 
@@ -113,6 +126,7 @@ NEW_REQUEST_FIELDS = (
     "serial_no",
     "expected_delivery_date",
     "fault_description",
+    "fault_category",
 )
 
 
@@ -125,7 +139,13 @@ async def service_new(request: Request, user: User = Depends(staff_only)):
             _write_factory(request),
             user,
             flow.NewCustomer(form["first_name"], form["last_name"], form["phone"], form["email"]),
-            flow.DeviceInfo(form["device_type"], form["brand"], form["model"], form["serial_no"]),
+            flow.DeviceInfo(
+                form["device_type"],
+                form["brand"],
+                form["model"],
+                form["serial_no"],
+                form["fault_category"],
+            ),
             form["fault_description"],
             form["expected_delivery_date"],
         )
@@ -151,6 +171,24 @@ def service_detail(
     db: Session = Depends(get_db),
 ):
     return _detail_page(request, user, db, tracking_no)
+
+
+@router.post("/services/{tracking_no}/assign", dependencies=[csrf])
+def assign(
+    request: Request,
+    tracking_no: str,
+    technician: str = Form(""),
+    user: User = Depends(admin_only),
+    db: Session = Depends(get_db),
+):
+    return _run(
+        request,
+        user,
+        db,
+        tracking_no,
+        "Teknisyen atandı.",
+        lambda: flow.assign_technician(_write_factory(request), user, tracking_no, technician),
+    )
 
 
 @router.post("/services/{tracking_no}/diagnosis", dependencies=[csrf])

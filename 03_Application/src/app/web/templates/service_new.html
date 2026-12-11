@@ -33,6 +33,16 @@
     {{ field("model", "Model", form.model) }}
     {{ field("serial_no", "Seri no", form.serial_no) }}
   </div>
+  <div class="field">
+    <label for="fault_category">Arıza kategorisi</label>
+    <select id="fault_category" name="fault_category" aria-describedby="cat-hint">
+      <option value="">Belirtilmedi</option>
+      {% for code, label in FAULT_CATEGORIES.items() %}
+      <option value="{{ code }}"{% if form.fault_category == code %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <p class="hint" id="cat-hint">Benzer geçmiş arızaları bulmak için kullanılır.</p>
+  </div>
   {{ field("expected_delivery_date", "Tahmini teslim tarihi", form.expected_delivery_date, "date") }}
   <div class="field">
     <label for="fault_description">Arıza açıklaması <span aria-hidden="true">*</span></label>

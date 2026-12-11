@@ -26,3 +26,9 @@ def require_access(db: Session, actor: User, service: ServiceRequest) -> None:
         return
     if not customer_owns(db, actor, service):
         raise ForbiddenError("Bu kayıt size ait değil.")
+
+
+def require_admin(actor: User) -> None:
+    """Atama, personel hesabı ve istatistik yalnız yöneticiye açıktır (ARCHITECTURE §8)."""
+    if actor.role != "ADMIN":
+        raise ForbiddenError("Bu işlem yalnız yönetici içindir.")

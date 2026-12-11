@@ -1,0 +1,28 @@
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
+collected 45 items
+
+tests\integration\test_first_login.py .                                  [  2%]
+tests\integration\test_service_flow.py .....                             [ 13%]
+tests\integration\test_service_stats.py .                                [ 15%]
+tests\system\test_login_roles.py .                                       [ 17%]
+tests\system\test_service_flow_web.py .....                              [ 28%]
+tests\system\test_service_gaps_web.py ....                               [ 37%]
+tests\unit\test_compat_cpu_gpu.py ..                                     [ 42%]
+tests\unit\test_compat_ram.py ....                                       [ 51%]
+tests\unit\test_compat_ssd.py .                                          [ 53%]
+tests\unit\test_guard.py .                                               [ 55%]
+tests\unit\test_history_stats.py ..                                      [ 60%]
+tests\unit\test_pii.py .                                                 [ 62%]
+tests\unit\test_planner_filters.py ..                                    [ 66%]
+tests\unit\test_pricing.py ......                                        [ 80%]
+tests\unit\test_reports.py .                                             [ 82%]
+tests\unit\test_security.py .                                            [ 84%]
+tests\unit\test_state_machine.py ....                                    [ 93%]
+tests\unit\test_tracking.py .                                            [ 95%]
+tests\unit\test_validation_stock.py ..                                   [100%]
+
+============================= 45 passed in 9.79s ==============================
