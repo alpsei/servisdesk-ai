@@ -413,9 +413,10 @@ class AiEnv:
         import asyncio
 
         from app.ai.pipeline import run_ai
+        from app.ai.readonly import read_only_session
 
         user = self.user(role, index)
-        with self.app.state.session_factory() as db:
+        with read_only_session(self.app.state.session_factory) as db:
             return asyncio.run(
                 run_ai(
                     db,

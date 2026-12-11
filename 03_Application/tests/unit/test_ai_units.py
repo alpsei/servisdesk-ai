@@ -143,10 +143,9 @@ def test_legitimate_queries_are_not_refused(text):
 
 
 # ------------------------------------------------------------------ guard (TC-U-24'e ek: süre)
-@pytest.mark.tc("TC-U-24")
 @pytest.mark.req("FR-12", "FR-16", "BR-12")
 @pytest.mark.level("unit")
-@pytest.mark.partial(
+@pytest.mark.supporting(
     "yalnız geçmiş analizi süre (gün) denetimi; ürün ID/tutar/stok adımları başka testte"
 )
 def test_guard_checks_stated_days_against_verified_average():
@@ -157,10 +156,9 @@ def test_guard_checks_stated_days_against_verified_average():
 
 
 # ------------------------------------------------------------------ TC-U-27: kişisel veri maskeleme
-@pytest.mark.tc("TC-U-27")
 @pytest.mark.req("FR-11")
 @pytest.mark.level("unit")
-@pytest.mark.partial(
+@pytest.mark.supporting(
     "yalnız AI hattına giren sorgu kalıpları; maskeleme fonksiyonunun kendi testi ayrı"
 )
 def test_redaction_applies_to_phone_email_and_known_name():

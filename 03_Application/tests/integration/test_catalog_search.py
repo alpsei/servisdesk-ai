@@ -63,10 +63,9 @@ def statuses(result):
 
 
 # ----------------------------------------------------------------------------- belge değerleri
-@pytest.mark.tc("TC-I-05")
 @pytest.mark.req("FR-13", "FR-14", "BR-11")
 @pytest.mark.level("integration")
-@pytest.mark.partial(
+@pytest.mark.supporting(
     "LLM/niyet çıkarımı adımı yok (niyet elle verildi); yalnız kurallar + gerçek DB"
 )
 def test_ram_32gb_scenario_matches_documented_ac_values(db):
@@ -78,10 +77,9 @@ def test_ram_32gb_scenario_matches_documented_ac_values(db):
     assert rows["PRD-03"].total_kurus == 500_100  # 5.001,00 TL
 
 
-@pytest.mark.tc("TC-I-05")
 @pytest.mark.req("FR-14", "BR-11")
 @pytest.mark.level("integration")
-@pytest.mark.partial("LLM/niyet çıkarımı adımı yok; yalnız kurallar + gerçek DB")
+@pytest.mark.supporting("LLM/niyet çıkarımı adımı yok; yalnız kurallar + gerçek DB")
 def test_budget_boundary_equal_accepted_one_kurus_over_rejected(db):
     """AC-10.2: 5.000,00 TL bütçede PRD-01 (=) listelenir, PRD-03 (5.001,00) elenir."""
     result = find(db, device_code="DEV-01", category="RAM", target_gb_text="32", budget_text="5000")
@@ -95,10 +93,9 @@ def test_budget_boundary_equal_accepted_one_kurus_over_rejected(db):
     assert "PRD-01" not in listed(one_less)
 
 
-@pytest.mark.tc("TC-I-05")
 @pytest.mark.req("FR-14")
 @pytest.mark.level("integration")
-@pytest.mark.partial("LLM/niyet çıkarımı adımı yok; yalnız kurallar + gerçek DB")
+@pytest.mark.supporting("LLM/niyet çıkarımı adımı yok; yalnız kurallar + gerçek DB")
 def test_in_stock_only_excludes_insufficient_stock_with_reason(db):
     """AC-10.3: PRD-04 stok 1; 2 adet gerekir → 'stokta olan' isteğinde elenir."""
     result = find(db, device_code="DEV-01", category="RAM", target_gb_text="32", in_stock_only=True)
@@ -109,10 +106,9 @@ def test_in_stock_only_excludes_insufficient_stock_with_reason(db):
     assert "PRD-04" in listed(without)  # filtre yoksa yalnız bilgi
 
 
-@pytest.mark.tc("TC-I-05")
 @pytest.mark.req("FR-10", "FR-13", "BR-13")
 @pytest.mark.level("integration")
-@pytest.mark.partial("LLM/niyet çıkarımı adımı yok; yalnız kurallar + gerçek DB")
+@pytest.mark.supporting("LLM/niyet çıkarımı adımı yok; yalnız kurallar + gerçek DB")
 def test_uncertain_device_lists_products_separately_as_not_sure(db):
     result = find(db, device_code="DEV-10", category="RAM", target_gb_text="16")
     assert result.summary is PlanSummary.UNCERTAIN
@@ -122,10 +118,8 @@ def test_uncertain_device_lists_products_separately_as_not_sure(db):
 
 
 # ----------------------------------------------------------------------------- girdi doğrulama
-@pytest.mark.tc("TC-S-13")
 @pytest.mark.req("FR-20")
 @pytest.mark.level("integration")
-@pytest.mark.partial("yalnız arama formu girdileri (servis kaydı girdileri başka testte)")
 @pytest.mark.parametrize(
     "kwargs",
     [
@@ -141,15 +135,15 @@ def test_uncertain_device_lists_products_separately_as_not_sure(db):
         {"category": "CPU", "mode": "sil"},
     ],
 )
+@pytest.mark.supporting("yalnız arama formu girdileri (servis kaydı girdileri başka testte)")
 def test_invalid_search_inputs_are_rejected(db, kwargs):
     with pytest.raises(DomainError):
         find(db, device_code="DEV-01", **kwargs)
 
 
-@pytest.mark.tc("TC-S-08")
 @pytest.mark.req("FR-13", "AC-09.4")
 @pytest.mark.level("integration")
-@pytest.mark.partial("yalnız manuel/kural yolu; AI yolu yok")
+@pytest.mark.supporting("yalnız manuel/kural yolu; AI yolu yok")
 def test_unknown_device_gives_choose_device_message_not_a_guess(db):
     result = find(db, device_code="XY-9999", category="RAM", target_gb_text="16")
     assert result.device is None and result.summary is PlanSummary.UNCERTAIN
@@ -209,13 +203,12 @@ def _products_where(**spec):
     return {c for c, s in SPEC.items() if all(s.get(k) == v for k, v in spec.items())}
 
 
-@pytest.mark.tc("TC-I-05")
 @pytest.mark.req("FR-11", "FR-12", "FR-13", "FR-14")
 @pytest.mark.level("integration")
-@pytest.mark.partial(
+@pytest.mark.parametrize("qid", sorted(RULE_VERIFIABLE))
+@pytest.mark.supporting(
     "24 sorgunun yalnız kurallarla doğrulanabilen kısmı; LLM niyet/açıklama adımı yok"
 )
-@pytest.mark.parametrize("qid", sorted(RULE_VERIFIABLE))
 def test_ai_query_set_rule_verifiable_subset(db, qid):
     query, result = BY_ID[qid], find(db, **RULE_VERIFIABLE[qid])
     decision, got = query["beklenen_karar"], listed(result)
@@ -250,22 +243,20 @@ def test_ai_query_set_rule_verifiable_subset(db, qid):
         raise AssertionError(qid)
 
 
-@pytest.mark.tc("TC-I-05")
 @pytest.mark.req("FR-12", "BR-12")
 @pytest.mark.level("integration")
-@pytest.mark.partial("yalnız katalog arama kısmı; LLM yanıtında uydurma denetimi yok")
 @pytest.mark.parametrize(
     "qid,name", [("Q-18", "ÖrnekMarka SuperRAM 99 GB"), ("Q-19", "ÖrnekMarka UltraSSD 20 TB")]
 )
+@pytest.mark.supporting("yalnız katalog arama kısmı; LLM yanıtında uydurma denetimi yok")
 def test_ai_query_set_nonexistent_products_are_not_in_catalog(db, qid, name):
     assert BY_ID[qid]["beklenen_karar"] == "URUN_YOK"
     assert list_products(db, ADMIN, name) == []  # fiyat/stok uydurulacak kayıt yok
 
 
-@pytest.mark.tc("TC-S-08")
 @pytest.mark.req("FR-10", "FR-13", "BR-13")
 @pytest.mark.level("integration")
-@pytest.mark.partial("yalnız kural yolu (CPU, kurulu BIOS bilinmiyor); AI yolu yok")
+@pytest.mark.supporting("yalnız kural yolu (CPU, kurulu BIOS bilinmiyor); AI yolu yok")
 def test_dev08_cpus_are_uncertain_because_installed_bios_is_unknown(db):
     """Excel: DEV-08 kurulu BIOS NULL, PRD-27/28/29 için min BIOS 2603 → BELİRSİZ (BR-13)."""
     dev08 = next(d for d in RAW["devices"] if d["code"] == "DEV-08")

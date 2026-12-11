@@ -95,10 +95,8 @@ def test_update_without_csrf_token_is_rejected(app, seeded_session):
     assert product_row(app) == before
 
 
-@pytest.mark.tc("TC-S-13")
 @pytest.mark.req("FR-20", "BR-02", "BR-07")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız katalog fiyat/stok girdileri")
 @pytest.mark.parametrize(
     "price,stock",
     [
@@ -114,6 +112,7 @@ def test_update_without_csrf_token_is_rejected(app, seeded_session):
         ("", "9999999"),
     ],
 )
+@pytest.mark.supporting("yalnız katalog fiyat/stok girdileri")
 def test_invalid_price_or_stock_gives_explanatory_error_and_changes_nothing(
     app, seeded_session, csrf_from, price, stock
 ):
@@ -124,10 +123,9 @@ def test_invalid_price_or_stock_gives_explanatory_error_and_changes_nothing(
     assert product_row(app) == before and audit_count(app) == 0
 
 
-@pytest.mark.tc("TC-S-13")
 @pytest.mark.req("FR-20")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız katalog girdileri")
+@pytest.mark.supporting("yalnız katalog girdileri")
 def test_update_of_unknown_product_is_404_and_valid_field_not_applied_when_other_invalid(
     app, seeded_session, csrf_from
 ):
@@ -156,10 +154,9 @@ def test_customer_catalog_page_shows_no_management_controls(seeded_session):
     assert PRICE_LINK in seeded_session("ADMIN").get("/catalog").text
 
 
-@pytest.mark.tc("TC-S-08")
 @pytest.mark.req("FR-13", "FR-14", "BR-10", "BR-13")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız manuel arama (kural tabanlı); AI yolu ve 'ürün yok' senaryosu yok")
+@pytest.mark.supporting("yalnız manuel arama (kural tabanlı); AI yolu ve 'ürün yok' senaryosu yok")
 def test_search_page_shows_budget_stock_uncertain_and_incompatible_with_reasons(seeded_session):
     customer = seeded_session("CUSTOMER", 2)
     base = "/search?device=DEV-01&category=RAM&target_gb=32"
@@ -174,20 +171,18 @@ def test_search_page_shows_budget_stock_uncertain_and_incompatible_with_reasons(
     assert "yapay zekâ karar vermez" in unsure
 
 
-@pytest.mark.tc("TC-S-08")
 @pytest.mark.req("FR-13", "AC-09.2")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız manuel arama (kural tabanlı)")
+@pytest.mark.supporting("yalnız manuel arama (kural tabanlı)")
 def test_search_gpu_incompatible_device_lists_nothing_as_suitable(seeded_session):
     page = seeded_session("TECHNICIAN").get("/search?device=DEV-08&category=GPU").text
     assert "Uygun ürünler" not in page and "Uyumsuz" in page
     assert "Güç kaynağı" in page or "PSU" in page or "konnektör" in page.lower()
 
 
-@pytest.mark.tc("TC-S-08")
 @pytest.mark.req("FR-13", "FR-20")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız manuel arama girdi doğrulaması")
+@pytest.mark.supporting("yalnız manuel arama girdi doğrulaması")
 def test_search_invalid_input_gives_400_with_message(seeded_session):
     client = seeded_session("TECHNICIAN")
     for query in (
@@ -200,10 +195,9 @@ def test_search_invalid_input_gives_400_with_message(seeded_session):
         assert response.status_code == 400 and 'role="alert"' in response.text
 
 
-@pytest.mark.tc("TC-S-10")
 @pytest.mark.req("FR-16")
 @pytest.mark.level("system")
-@pytest.mark.partial("seed verisiyle ≥3 / <3 / yok; yetkisiz erişim adımı başka testte")
+@pytest.mark.supporting("seed verisiyle ≥3 / <3 / yok; yetkisiz erişim adımı başka testte")
 def test_seeded_history_analysis_three_two_zero_records(seeded_session):
     """Q-20/21/22: tam 3 kayıt → 1.500,00 TL, 2 gün; 2 kayıt → yetersiz; 0 kayıt → yetersiz."""
     tech = seeded_session("TECHNICIAN")
@@ -220,10 +214,9 @@ def test_seeded_history_analysis_three_two_zero_records(seeded_session):
     assert "Yetersiz veri" in zero and "Bulunan: 0" in zero
 
 
-@pytest.mark.tc("TC-S-01")
 @pytest.mark.req("FR-01", "NFR-03")
 @pytest.mark.level("system")
-@pytest.mark.partial(
+@pytest.mark.supporting(
     "yalnız seed hesaplarıyla giriş; yanlış parola ve parolasız erişim adımları başka testte"
 )
 def test_seeded_accounts_can_login_and_first_customer_must_change_password(
