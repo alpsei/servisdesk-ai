@@ -403,7 +403,7 @@ def deliver(factory: Factory, actor: User, tracking_no: str) -> None:
         service = find_service(db, tracking_no)
         ctx = TransitionContext(
             actor.role,
-            final_amount_kurus=service.final_amount_kurus or 0,
+            final_amount_kurus=service.final_amount_kurus,  # None korunur: 0 sayılmaz
             paid_kurus=_paid(db, service),
         )
         _record_status(db, actor, service, Status.DELIVERED, ctx, "Teslim edildi")

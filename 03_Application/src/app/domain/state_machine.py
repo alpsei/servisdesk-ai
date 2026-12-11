@@ -43,8 +43,8 @@ class TransitionContext:
     customer_owns_current_quote: bool = False  # müşteri kendi servisinin GÜNCEL teklifini onaylıyor
     has_valid_quote: bool = False  # kayıtlı, geçerli teklif var
     return_reason: str | None = None  # kayıtlı ret/iade kararı gerekçesi
-    final_amount_kurus: int = 0
-    paid_kurus: int = 0
+    final_amount_kurus: int | None = None  # None = bilinmiyor (0 değil: ücretsiz ile karışmaz)
+    paid_kurus: int | None = None  # None = ödeme bilgisi yok (0 sayılır)
 
 
 QUOTE_STATUSES = frozenset({S.DIAGNOSING})  # teklif yalnız arıza incelenirken (ADR-10/3)
@@ -106,6 +106,9 @@ def check_transition(current: Status | str, target: Status | str, ctx: Transitio
         raise TransitionError("Bu işlem için yetkili personel gerekir.")
     elif pair == (S.DIAGNOSING, S.AWAITING_APPROVAL) and not ctx.has_valid_quote:
         raise TransitionError("Müşteri onayına göndermek için geçerli bir teklif kaydedilmeli.")
-    elif pair == (S.READY, S.DELIVERED) and ctx.paid_kurus < ctx.final_amount_kurus:
-        raise TransitionError("Ödeme tamamlanmadan teslim edilemez (BR-06).")
+    elif pair == (S.READY, S.DELIVERED):
+        if ctx.final_amount_kurus is None:
+            raise TransitionError("Nihai tutar kayıtlı değil; teslim edilemez (BR-06).")
+        if (ctx.paid_kurus or 0) < ctx.final_amount_kurus:
+            raise TransitionError("Ödeme tamamlanmadan teslim edilemez (BR-06).")
     return target
