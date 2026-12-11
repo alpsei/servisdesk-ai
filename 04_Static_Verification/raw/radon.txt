@@ -113,6 +113,8 @@ src\app\ai\providers.py
     M 140:4 ApiClient.__init__ - A (1)
     M 146:4 ApiClient.extract_intent - A (1)
     M 149:4 ApiClient.explain - A (1)
+src\app\ai\readonly.py
+    F 18:0 read_only_session - A (1)
 src\app\ai\rules.py
     F 80:0 parse_query - C (16)
     F 59:0 detect_refusal - A (5)
@@ -127,10 +129,10 @@ src\app\domain\errors.py
 src\app\domain\faults.py
     F 19:0 validate_fault_category - A (4)
 src\app\domain\guard.py
-    F 45:0 check_response - C (13)
-    F 35:0 _day_violations - A (4)
-    C 21:0 AllowedFacts - A (1)
-    C 30:0 Violation - A (1)
+    F 59:0 check_response - C (15)
+    F 49:0 _day_violations - A (4)
+    C 33:0 AllowedFacts - A (1)
+    C 42:0 Violation - A (1)
 src\app\domain\history_stats.py
     F 40:0 analyze_history - B (7)
     F 31:0 _usable - A (3)
@@ -145,7 +147,7 @@ src\app\domain\money.py
 src\app\domain\payments.py
     F 12:0 validate_payment - B (6)
 src\app\domain\pii.py
-    F 15:0 redact - A (4)
+    F 18:0 redact - A (4)
 src\app\domain\pricing.py
     F 38:0 calculate_quote - A (5)
     F 30:0 _non_negative_int - A (4)
@@ -156,7 +158,7 @@ src\app\domain\reports.py
     C 12:0 ServiceFinancial - A (1)
     C 18:0 RevenueReport - A (1)
 src\app\domain\state_machine.py
-    F 85:0 check_transition - C (14)
+    F 85:0 check_transition - C (16)
     F 75:0 _invalid_pair_message - A (4)
     F 64:0 allowed_targets - A (3)
     F 54:0 assert_quote_allowed - A (2)
@@ -167,8 +169,10 @@ src\app\domain\state_machine.py
 src\app\domain\stock.py
     F 9:0 deduct - A (5)
 src\app\domain\text.py
-    F 6:0 lower_tr - A (1)
-    F 11:0 fold_tr - A (1)
+    F 13:0 ascii_digits - A (4)
+    F 20:0 has_non_ascii_digit - A (3)
+    F 8:0 lower_tr - A (1)
+    F 24:0 fold_tr - A (1)
 src\app\domain\tracking.py
     F 14:0 format_tracking_no - A (4)
     F 29:0 next_tracking_no - A (4)
@@ -235,10 +239,11 @@ src\app\domain\compat\ssd.py
     F 51:0 check_ssd - C (12)
     F 12:0 _protocols - A (3)
 src\app\services\catalog.py
-    F 340:0 compare_products - C (18)
+    F 352:0 compare_products - C (18)
     F 115:0 update_product - B (10)
     F 226:0 _group_rows - B (10)
     F 310:0 resolve_device - B (10)
+    F 341:0 _spec_diff - B (9)
     F 58:0 list_products - B (7)
     F 259:0 _validate_search - B (7)
     F 176:0 _parse_target_gb - B (6)
@@ -311,7 +316,6 @@ src\app\services\service_flow.py
     F 330:0 customer_approve - A (2)
     F 351:0 use_part - A (2)
     F 379:0 record_payment - A (2)
-    F 400:0 deliver - A (2)
     F 413:0 return_unrepaired - A (2)
     F 88:0 _current_quote - A (1)
     F 96:0 _paid - A (1)
@@ -324,6 +328,7 @@ src\app\services\service_flow.py
     F 324:0 submit_for_approval - A (1)
     F 347:0 start_repair - A (1)
     F 396:0 mark_ready - A (1)
+    F 400:0 deliver - A (1)
     C 57:0 NewCustomer - A (1)
     C 65:0 DeviceInfo - A (1)
     C 74:0 RequestCreated - A (1)
@@ -345,9 +350,9 @@ src\app\web\admin_routes.py
     F 22:0 staff_page - A (1)
     F 67:0 stats_page - A (1)
 src\app\web\ai_routes.py
-    F 19:0 _page - A (1)
-    F 34:0 ai_search_page - A (1)
-    F 39:0 ai_search_run - A (1)
+    F 20:0 _page - A (1)
+    F 35:0 ai_search_page - A (1)
+    F 40:0 ai_search_run - A (1)
 src\app\web\auth.py
     F 71:0 password_change - B (7)
     F 37:0 login - B (6)
@@ -392,8 +397,8 @@ src\app\web\service_routes.py
 src\app\web\templating.py
     F 58:0 render - A (3)
 
-340 blocks (classes, functions, methods) analyzed.
-Average complexity: A (2.9911764705882353)
+344 blocks (classes, functions, methods) analyzed.
+Average complexity: A (3.01453488372093)
 
 $ python -m radon mi -s src/app
 src\app\cli.py - A (66.07)
@@ -407,20 +412,21 @@ src\app\ai\clock.py - A (70.67)
 src\app\ai\intent.py - A (66.12)
 src\app\ai\pipeline.py - A (26.72)
 src\app\ai\providers.py - A (61.75)
+src\app\ai\readonly.py - A (100.00)
 src\app\ai\rules.py - A (56.96)
 src\app\ai\__init__.py - A (100.00)
 src\app\domain\errors.py - A (100.00)
 src\app\domain\faults.py - A (65.70)
-src\app\domain\guard.py - A (55.41)
+src\app\domain\guard.py - A (62.27)
 src\app\domain\history_stats.py - A (59.22)
 src\app\domain\money.py - A (56.70)
 src\app\domain\payments.py - A (58.98)
 src\app\domain\pii.py - A (100.00)
 src\app\domain\pricing.py - A (55.82)
 src\app\domain\reports.py - A (71.39)
-src\app\domain\state_machine.py - A (53.79)
+src\app\domain\state_machine.py - A (54.39)
 src\app\domain\stock.py - A (63.67)
-src\app\domain\text.py - A (100.00)
+src\app\domain\text.py - A (63.19)
 src\app\domain\tracking.py - A (52.78)
 src\app\domain\validation.py - A (58.13)
 src\app\domain\__init__.py - A (100.00)
@@ -434,14 +440,14 @@ src\app\domain\compat\ram.py - A (45.79)
 src\app\domain\compat\results.py - A (59.14)
 src\app\domain\compat\ssd.py - A (52.45)
 src\app\domain\compat\__init__.py - A (100.00)
-src\app\services\catalog.py - A (26.17)
+src\app\services\catalog.py - A (24.75)
 src\app\services\clock.py - A (100.00)
 src\app\services\errors.py - A (100.00)
 src\app\services\hooks.py - A (100.00)
 src\app\services\permissions.py - A (55.50)
 src\app\services\queries.py - A (43.07)
 src\app\services\seed.py - A (42.93)
-src\app\services\service_flow.py - A (38.68)
+src\app\services\service_flow.py - A (39.24)
 src\app\services\staff.py - A (59.76)
 src\app\services\stats.py - A (57.81)
 src\app\services\uow.py - A (100.00)
