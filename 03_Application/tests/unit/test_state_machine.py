@@ -177,3 +177,23 @@ def test_delivery_is_rejected_when_final_amount_is_unknown_and_unpaid_is_none():
     # ödeme bilgisi yok ama tutar 0: ücretsiz teslim serbest
     ctx = TransitionContext("TECHNICIAN", final_amount_kurus=0)
     assert check_transition("READY", "DELIVERED", ctx) == Status.DELIVERED
+
+
+@pytest.mark.supporting("ADR-10: müşteri reddi durum makinesi kuralları (TC-U-08/09'u tamamlar)")
+def test_customer_may_reject_only_own_current_quote_without_reason():
+    mine = TransitionContext("CUSTOMER", customer_owns_current_quote=True)
+    assert (
+        check_transition("AWAITING_APPROVAL", "RETURNED_UNREPAIRED", mine)
+        == Status.RETURNED_UNREPAIRED
+    )  # gerekçe yok: sorun değil
+    with pytest.raises(TransitionError, match="müşterinin kendisi"):
+        check_transition("AWAITING_APPROVAL", "RETURNED_UNREPAIRED", TransitionContext("CUSTOMER"))
+    # müşteri başka durumlardan iade başlatamaz
+    for before in ("RECEIVED", "DIAGNOSING", "APPROVED"):
+        with pytest.raises(TransitionError, match="yetkili personel"):
+            check_transition(before, "RETURNED_UNREPAIRED", mine)
+    # personel yolu değişmedi: gerekçe zorunlu
+    with pytest.raises(TransitionError, match="gerekçesi"):
+        check_transition(
+            "AWAITING_APPROVAL", "RETURNED_UNREPAIRED", TransitionContext("TECHNICIAN")
+        )

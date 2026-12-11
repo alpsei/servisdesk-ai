@@ -343,6 +343,34 @@ def customer_approve(factory: Factory, actor: User, tracking_no: str) -> None:
         service.final_amount_kurus = quote.final_kurus
 
 
+MAX_REJECT_REASON = 500
+CUSTOMER_REJECTED = "Müşteri reddetti"
+
+
+def customer_reject(
+    factory: Factory, actor: User, tracking_no: str, reason: str | None = None
+) -> None:
+    """Müşteri yalnız kendi kaydının güncel teklifini reddeder (ADR-10).
+
+    AWAITING_APPROVAL -> RETURNED_UNREPAIRED. Gerekçe opsiyonel (en çok 500 karakter); "Müşteri
+    reddetti" kaydı otomatik yazılır. Nihai tutar kesinleşmez, bu yüzden gelir 0 kalır.
+    """
+    text = (reason or "").strip()
+    if len(text) > MAX_REJECT_REASON:
+        raise ValidationError(f"Gerekçe en fazla {MAX_REJECT_REASON} karakter olabilir.")
+    with write_transaction(factory) as db:
+        service = find_service(db, tracking_no)
+        if not customer_owns(db, actor, service):
+            raise ForbiddenError("Bu kayıt size ait değil.")
+        quote = _current_quote(db, service)
+        ctx = TransitionContext(actor.role, customer_owns_current_quote=quote is not None)
+        recorded = f"{CUSTOMER_REJECTED}: {text}" if text else CUSTOMER_REJECTED
+        _record_status(db, actor, service, Status.RETURNED_UNREPAIRED, ctx, recorded)
+        quote.status, quote.decided_at, quote.decided_by = "REJECTED", clock.now_iso(), actor.id
+        service.return_reason = recorded
+        service.completed_at = service.updated_at
+
+
 # --------------------------------------------------------------------------- tamir, parça, ödeme
 def start_repair(factory: Factory, actor: User, tracking_no: str) -> None:
     _staff_transition(factory, actor, tracking_no, Status.IN_REPAIR)
@@ -411,7 +439,7 @@ def deliver(factory: Factory, actor: User, tracking_no: str) -> None:
 
 
 def return_unrepaired(factory: Factory, actor: User, tracking_no: str, reason: str) -> None:
-    """Personelin kayıtlı iade kararı; gerekçe zorunlu (BR-05). Müşteri reddi bu sürümde yoktur."""
+    """Personelin kayıtlı iade kararı; gerekçe zorunlu (BR-05). Müşteri reddi: customer_reject."""
     with write_transaction(factory) as db:
         require_staff(actor)
         service = find_service(db, tracking_no)

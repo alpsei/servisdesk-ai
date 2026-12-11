@@ -205,7 +205,6 @@ def test_admin_statistics_split_delivered_revenue_from_returns_and_block_others(
 @pytest.mark.tc("TC-S-05")
 @pytest.mark.req("FR-07", "FR-08", "BR-16")
 @pytest.mark.level("system")
-@pytest.mark.partial("Adım 1-2 (müşteri teklifi reddeder) ADR-10 teyidi bekliyor; koşmadı")
 def test_return_unrepaired_keeps_repair_count_and_revenue_unchanged_steps_3_4_only(
     flow, new_client, login, csrf_from
 ):
@@ -215,32 +214,45 @@ def test_return_unrepaired_keeps_repair_count_and_revenue_unchanged_steps_3_4_on
     sf.start_repair(flow.factory, flow.staff, paid)
     sf.mark_ready(flow.factory, flow.staff, paid)
     sf.deliver(flow.factory, flow.staff, paid)
-    waiting = flow.to_awaiting(flow.create(), [(code, 2)]).tracking_no  # teklif 1.800,00 TL
+    asked = flow.create()
+    waiting = flow.to_awaiting(asked, [(code, 2)]).tracking_no  # teklif 1.800,00 TL
+    waiting_staff = flow.to_awaiting(flow.create(), [(code, 2)]).tracking_no
     admin = session_as(new_client(), login, flow.admin)
     before = _stats_text(admin)
     assert "Tamamlanmış tamir</dt><dd>1</dd>" in before and "Tamirsiz iade</dt><dd>0 " in before
 
     staff = session_as(new_client(), login, flow.staff)
-    # 2) ret sonrası tamire geçiş denenir: onay yok → reddedilir
+    # 1) müşteri kendi teklifini reddeder (gerekçe isteğe bağlı)
+    customer = customer_session(flow, asked, new_client, login)
+    refused = post(
+        customer,
+        csrf_from,
+        f"/my/services/{waiting}/quote/decision",
+        {"decision": "reject", "reason": "Fiyat yüksek"},
+        page=f"/my/services/{waiting}",
+    )
+    assert refused.status_code == 303 and flow.status_of(waiting) == "RETURNED_UNREPAIRED"
+    assert "Müşteri reddetti: Fiyat yüksek" in staff.get(f"/services/{waiting}").text
+    # 2) ret sonrası tamire geçiş denenir: kayıt kapalı → reddedilir
     assert (
         post(staff, csrf_from, f"/services/{waiting}/transition", {"to": "IN_REPAIR"}).status_code
         == 409
     )
-    # 3) gerekçeyle tamirsiz iade
+    # 3) personelin gerekçeli tamirsiz iadesi de aynı sonucu verir
     assert (
         post(
             staff,
             csrf_from,
-            f"/services/{waiting}/return",
+            f"/services/{waiting_staff}/return",
             {"reason": "Müşteri teklifi kabul etmedi"},
         ).status_code
         == 303
     )
-    assert flow.status_of(waiting) == "RETURNED_UNREPAIRED"
-    # 4) istatistik: tamamlanmış tamir ve gelir artmaz, iade ayrı sayılır
+    assert flow.status_of(waiting_staff) == "RETURNED_UNREPAIRED"
+    # 4) istatistik: tamamlanmış tamir ve gelir artmaz, iadeler ayrı sayılır
     after = _stats_text(admin)
     assert "Tamamlanmış tamir</dt><dd>1</dd>" in after and "1.800,00 TL" in after
-    assert "Tamirsiz iade</dt><dd>1 " in after and "3.600,00 TL" not in after
+    assert "Tamirsiz iade</dt><dd>2 " in after and "3.600,00 TL" not in after
 
 
 @pytest.mark.tc("TC-S-10")

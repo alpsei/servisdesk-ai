@@ -370,24 +370,27 @@ def quote_decision(
     request: Request,
     tracking_no: str,
     decision: str = Form(""),
+    reason: str = Form(""),
     user: User = Depends(customer_only),
     db: Session = Depends(get_db),
 ):
-    """Yalnız onay desteklenir. Teklif reddi ADR-10 teyidi bekliyor; bu sürümde yoktur."""
-    if decision != "approve":
+    """Müşteri kendi güncel teklifini onaylar veya reddeder (ADR-10)."""
+    if decision not in ("approve", "reject"):
         return _detail_page(
-            request,
-            user,
-            db,
-            tracking_no,
-            status_code=400,
-            error="Teklif reddi bu sürümde desteklenmiyor. Karar için servis personeliyle görüşün.",
+            request, user, db, tracking_no, status_code=400, error="Geçersiz karar."
         )
     try:
-        flow.customer_approve(_write_factory(request), user, tracking_no)
+        if decision == "approve":
+            flow.customer_approve(_write_factory(request), user, tracking_no)
+        else:
+            flow.customer_reject(_write_factory(request), user, tracking_no, reason)
     except DomainError as exc:
         return _detail_page(
             request, user, db, tracking_no, status_code=_error_status(exc), error=str(exc)
         )
-    request.session["flash"] = "Teklif onaylandı. Tamir başlayabilir."
+    request.session["flash"] = (
+        "Teklif onaylandı. Tamir başlayabilir."
+        if decision == "approve"
+        else "Teklifi reddettiniz. Kayıt tamirsiz iade olarak kapatıldı."
+    )
     return _go(f"/my/services/{tracking_no}")

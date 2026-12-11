@@ -82,6 +82,21 @@ def _invalid_pair_message(current: Status, target: Status) -> str:
     return f"{current} durumundan {target} durumuna geçiş tanımlı değil."
 
 
+def _check_return(pair: tuple[Status, Status], is_staff: bool, ctx: TransitionContext) -> None:
+    """Tamirsiz iade: personel gerekçeyle (BR-05); müşteri yalnız kendi güncel teklifini reddederek
+    ve gerekçesiz (ADR-10)."""
+    if ctx.actor_role == "CUSTOMER" and pair == (S.AWAITING_APPROVAL, S.RETURNED_UNREPAIRED):
+        if not ctx.customer_owns_current_quote:
+            raise TransitionError(
+                "Teklifi yalnız müşterinin kendisi, güncel teklifi için reddedebilir."
+            )
+        return
+    if not is_staff:
+        raise TransitionError("Tamirsiz iade için yetkili personel gerekir.")
+    if not (ctx.return_reason and ctx.return_reason.strip()):
+        raise TransitionError("Tamirsiz iade için kayıtlı ret/iade gerekçesi gerekir.")
+
+
 def check_transition(current: Status | str, target: Status | str, ctx: TransitionContext) -> Status:
     """Geçişe izin veriliyorsa hedef durumu döner; değilse TransitionError fırlatır."""
     current, target = Status(current), Status(target)
@@ -93,10 +108,7 @@ def check_transition(current: Status | str, target: Status | str, ctx: Transitio
     pair = (current, target)
 
     if target == S.RETURNED_UNREPAIRED:
-        if not is_staff:
-            raise TransitionError("Tamirsiz iade için yetkili personel gerekir.")
-        if not (ctx.return_reason and ctx.return_reason.strip()):
-            raise TransitionError("Tamirsiz iade için kayıtlı ret/iade gerekçesi gerekir.")
+        _check_return(pair, is_staff, ctx)
     elif pair == (S.AWAITING_APPROVAL, S.APPROVED):
         if ctx.actor_role != "CUSTOMER" or not ctx.customer_owns_current_quote:
             raise TransitionError(
