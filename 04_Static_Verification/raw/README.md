@@ -33,5 +33,5 @@ değiştiğinde yeniden üretilir ve bu dosyaların tarihi ile `git log` birlikt
 
 ## Kapsam notu
 
-`coverage.txt` iki ölçüm içerir: tüm `src/app` ve yalnız `src/app/services`. İkisi de eşikleri
+`coverage.txt` üç ölçüm içerir: tüm `src/app`, yalnız `src/app/services` ve yalnız katalog/arama modülleri (`app.services.catalog`, `app.services.seed`, `app.web.catalog_routes`, `app.cli`). İkisi de eşikleri
 (statement ≥ %80, branch ≥ %70) bu üretimde sağlamıştır; eşikler QA_STRATEGY'dedir.

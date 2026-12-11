@@ -3,15 +3,16 @@
 [main]	INFO	cli include tests: None
 [main]	INFO	cli exclude tests: None
 [main]	INFO	running on Python 3.12.10
-Run started:2026-12-10 10:02:32.837693+00:00
+Working... ---------------------------------------- 100% 0:00:00
+Run started:2026-12-11 14:17:34.541137+00:00
 
 Test results:
 	No issues identified.
 
 Code scanned:
-	Total lines of code: 2853
+	Total lines of code: 3571
 	Total lines skipped (#nosec): 0
-	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 0
+	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 1
 
 Run metrics:
 	Total issues (by severity):

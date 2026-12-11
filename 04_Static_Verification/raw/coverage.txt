@@ -4,26 +4,31 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 45 items
+collected 123 items
 
-tests\unit\test_compat_cpu_gpu.py ..                                     [  4%]
-tests\unit\test_compat_ram.py ....                                       [ 13%]
-tests\unit\test_compat_ssd.py .                                          [ 15%]
-tests\unit\test_guard.py .                                               [ 17%]
-tests\unit\test_history_stats.py ..                                      [ 22%]
-tests\unit\test_pii.py .                                                 [ 24%]
-tests\unit\test_planner_filters.py ..                                    [ 28%]
-tests\unit\test_pricing.py ......                                        [ 42%]
-tests\unit\test_reports.py .                                             [ 44%]
-tests\unit\test_security.py .                                            [ 46%]
-tests\unit\test_state_machine.py ....                                    [ 55%]
-tests\unit\test_tracking.py .                                            [ 57%]
-tests\unit\test_validation_stock.py ..                                   [ 62%]
-tests\integration\test_first_login.py .                                  [ 64%]
-tests\integration\test_service_flow.py .....                             [ 75%]
-tests\integration\test_service_stats.py .                                [ 77%]
-tests\system\test_login_roles.py .                                       [ 80%]
-tests\system\test_service_flow_web.py .....                              [ 91%]
+tests\unit\test_compat_cpu_gpu.py ..                                     [  1%]
+tests\unit\test_compat_ram.py ....                                       [  4%]
+tests\unit\test_compat_ssd.py .                                          [  5%]
+tests\unit\test_guard.py .                                               [  6%]
+tests\unit\test_history_stats.py ..                                      [  8%]
+tests\unit\test_pii.py .                                                 [  8%]
+tests\unit\test_planner_filters.py ..                                    [ 10%]
+tests\unit\test_pricing.py ......                                        [ 15%]
+tests\unit\test_reports.py .                                             [ 16%]
+tests\unit\test_security.py .                                            [ 17%]
+tests\unit\test_state_machine.py ....                                    [ 20%]
+tests\unit\test_tracking.py .                                            [ 21%]
+tests\unit\test_validation_stock.py ..                                   [ 22%]
+tests\unit\test_xlsx_to_json.py .........x                               [ 30%]
+tests\integration\test_catalog_search.py ............................... [ 56%]
+..                                                                       [ 57%]
+tests\integration\test_first_login.py .                                  [ 58%]
+tests\integration\test_seed.py .............                             [ 69%]
+tests\integration\test_service_flow.py .....                             [ 73%]
+tests\integration\test_service_stats.py .                                [ 73%]
+tests\system\test_catalog_web.py ......................                  [ 91%]
+tests\system\test_login_roles.py .                                       [ 92%]
+tests\system\test_service_flow_web.py .....                              [ 96%]
 tests\system\test_service_gaps_web.py ....                               [100%]
 
 =============================== tests coverage ================================
@@ -32,7 +37,7 @@ ______________ coverage: platform win32, python 3.12.10-final-0 _______________
 Name                                Stmts   Miss Branch BrPart  Cover   Missing
 -------------------------------------------------------------------------------
 src\app\__init__.py                     0      0      0      0   100%
-src\app\cli.py                         39      2      4      1    93%   25-26
+src\app\cli.py                         56      2     10      1    95%   32-33
 src\app\config.py                      16      1      2      1    89%   26
 src\app\db.py                          26      0      0      0   100%
 src\app\domain\__init__.py              0      0      0      0   100%
@@ -40,8 +45,8 @@ src\app\domain\compat\__init__.py       0      0      0      0   100%
 src\app\domain\compat\cpu.py           37      0     18      0   100%
 src\app\domain\compat\engine.py        23      0     12      0   100%
 src\app\domain\compat\filters.py       19      0      4      0   100%
-src\app\domain\compat\gpu.py           48      3     28      3    92%   44, 63, 72
-src\app\domain\compat\parsing.py       93      9     44      5    87%   24, 42-46, 91, 102, 108
+src\app\domain\compat\gpu.py           48      2     28      2    95%   44, 72
+src\app\domain\compat\parsing.py       93      8     44      4    88%   24, 42-46, 102, 108
 src\app\domain\compat\planner.py       87      0     28      0   100%
 src\app\domain\compat\ram.py           56      2     22      2    95%   39, 66
 src\app\domain\compat\results.py       57      1     16      2    96%   65, 68->exit
@@ -60,15 +65,17 @@ src\app\domain\stock.py                10      0      4      0   100%
 src\app\domain\text.py                  3      0      0      0   100%
 src\app\domain\tracking.py             21      0      6      0   100%
 src\app\domain\validation.py           17      1      8      1    92%   14
-src\app\main.py                        52      0      2      0   100%
-src\app\models.py                     161      0      0      0   100%
+src\app\main.py                        53      0      2      0   100%
+src\app\models.py                     171      0      0      0   100%
 src\app\security.py                    74      2     14      2    95%   47, 134
 src\app\services\__init__.py            0      0      0      0   100%
+src\app\services\catalog.py           151      1     46      2    98%   44, 90->92
 src\app\services\clock.py               8      0      0      0   100%
 src\app\services\errors.py              3      0      0      0   100%
 src\app\services\hooks.py               6      0      2      0   100%
 src\app\services\permissions.py        20      1      8      1    93%   15
 src\app\services\queries.py            83      2     16      1    97%   129, 173
+src\app\services\seed.py              154      2     36      2    98%   227, 274
 src\app\services\service_flow.py      220     14     32      8    90%   84, 146, 155, 157, 191, 194-195, 266-268, 312->314, 325-327, 361
 src\app\services\staff.py              33      1      6      1    95%   53
 src\app\services\stats.py              44      2      6      2    92%   63, 76
@@ -76,39 +83,125 @@ src\app\services\uow.py                13      0      0      0   100%
 src\app\web\__init__.py                 0      0      0      0   100%
 src\app\web\admin_routes.py            36      0      0      0   100%
 src\app\web\auth.py                    50      5     12      5    84%   81, 83, 85, 87, 89
+src\app\web\catalog_routes.py          44      2      2      1    93%   32-33, 116->130
 src\app\web\pages.py                   19      2      0      0    89%   19, 30
 src\app\web\service_routes.py         127      5      8      0    96%   103, 114-115, 388-389
 src\app\web\templating.py              21      0      0      0   100%
 -------------------------------------------------------------------------------
-TOTAL                                1873     59    442     39    96%
-Coverage XML written to file cov_a.xml
-============================= 45 passed in 12.80s =============================
-
-Statement: %96.9 (eşik %80)
-Branch:    %89.8 (eşik %70)
+TOTAL                                2250     62    532     42    96%
+Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_all.xml
+================== 122 passed, 1 xfailed in 73.34s (0:01:13) ==================
+Statement: %97.2 (eşik %80)
+Branch:    %91.0 (eşik %70)
 Kapsam eşikleri sağlandı.
+[exit 0]
 
-$ pytest ... --cov=src/app/services (yalnız services/)
-.............................................                            [100%]
+$ pytest ... --cov=src/app/services
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
+collected 123 items
+
+tests\unit\test_compat_cpu_gpu.py ..                                     [  1%]
+tests\unit\test_compat_ram.py ....                                       [  4%]
+tests\unit\test_compat_ssd.py .                                          [  5%]
+tests\unit\test_guard.py .                                               [  6%]
+tests\unit\test_history_stats.py ..                                      [  8%]
+tests\unit\test_pii.py .                                                 [  8%]
+tests\unit\test_planner_filters.py ..                                    [ 10%]
+tests\unit\test_pricing.py ......                                        [ 15%]
+tests\unit\test_reports.py .                                             [ 16%]
+tests\unit\test_security.py .                                            [ 17%]
+tests\unit\test_state_machine.py ....                                    [ 20%]
+tests\unit\test_tracking.py .                                            [ 21%]
+tests\unit\test_validation_stock.py ..                                   [ 22%]
+tests\unit\test_xlsx_to_json.py .........x                               [ 30%]
+tests\integration\test_catalog_search.py ............................... [ 56%]
+..                                                                       [ 57%]
+tests\integration\test_first_login.py .                                  [ 58%]
+tests\integration\test_seed.py .............                             [ 69%]
+tests\integration\test_service_flow.py .....                             [ 73%]
+tests\integration\test_service_stats.py .                                [ 73%]
+tests\system\test_catalog_web.py ......................                  [ 91%]
+tests\system\test_login_roles.py .                                       [ 92%]
+tests\system\test_service_flow_web.py .....                              [ 96%]
+tests\system\test_service_gaps_web.py ....                               [100%]
+
 =============================== tests coverage ================================
 ______________ coverage: platform win32, python 3.12.10-final-0 _______________
 
 Name                               Stmts   Miss Branch BrPart  Cover   Missing
 ------------------------------------------------------------------------------
 src\app\services\__init__.py           0      0      0      0   100%
+src\app\services\catalog.py          151      1     46      2    98%   44, 90->92
 src\app\services\clock.py              8      0      0      0   100%
 src\app\services\errors.py             3      0      0      0   100%
 src\app\services\hooks.py              6      0      2      0   100%
 src\app\services\permissions.py       20      1      8      1    93%   15
 src\app\services\queries.py           83      2     16      1    97%   129, 173
+src\app\services\seed.py             154      2     36      2    98%   227, 274
 src\app\services\service_flow.py     220     14     32      8    90%   84, 146, 155, 157, 191, 194-195, 266-268, 312->314, 325-327, 361
 src\app\services\staff.py             33      1      6      1    95%   53
 src\app\services\stats.py             44      2      6      2    92%   63, 76
 src\app\services\uow.py               13      0      0      0   100%
 ------------------------------------------------------------------------------
-TOTAL                                430     20     70     13    93%
-Coverage XML written to file cov_b.xml
-45 passed in 12.71s
-Statement: %95.3 (eşik %80)
-Branch:    %78.6 (eşik %70)
+TOTAL                                735     23    152     17    95%
+Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_svc.xml
+================== 122 passed, 1 xfailed in 72.30s (0:01:12) ==================
+Statement: %96.9 (eşik %80)
+Branch:    %87.5 (eşik %70)
 Kapsam eşikleri sağlandı.
+[exit 0]
+
+$ pytest ... --cov=app.services.catalog --cov=app.services.seed --cov=app.web.catalog_routes --cov=app.cli  (katalog/arama modülleri)
+============================= test session starts =============================
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
+configfile: pyproject.toml
+plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
+collected 123 items
+
+tests\unit\test_compat_cpu_gpu.py ..                                     [  1%]
+tests\unit\test_compat_ram.py ....                                       [  4%]
+tests\unit\test_compat_ssd.py .                                          [  5%]
+tests\unit\test_guard.py .                                               [  6%]
+tests\unit\test_history_stats.py ..                                      [  8%]
+tests\unit\test_pii.py .                                                 [  8%]
+tests\unit\test_planner_filters.py ..                                    [ 10%]
+tests\unit\test_pricing.py ......                                        [ 15%]
+tests\unit\test_reports.py .                                             [ 16%]
+tests\unit\test_security.py .                                            [ 17%]
+tests\unit\test_state_machine.py ....                                    [ 20%]
+tests\unit\test_tracking.py .                                            [ 21%]
+tests\unit\test_validation_stock.py ..                                   [ 22%]
+tests\unit\test_xlsx_to_json.py .........x                               [ 30%]
+tests\integration\test_catalog_search.py ............................... [ 56%]
+..                                                                       [ 57%]
+tests\integration\test_first_login.py .                                  [ 58%]
+tests\integration\test_seed.py .............                             [ 69%]
+tests\integration\test_service_flow.py .....                             [ 73%]
+tests\integration\test_service_stats.py .                                [ 73%]
+tests\system\test_catalog_web.py ......................                  [ 91%]
+tests\system\test_login_roles.py .                                       [ 92%]
+tests\system\test_service_flow_web.py .....                              [ 96%]
+tests\system\test_service_gaps_web.py ....                               [100%]
+
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                            Stmts   Miss Branch BrPart  Cover   Missing
+---------------------------------------------------------------------------
+src\app\cli.py                     56      2     10      1    95%   32-33
+src\app\services\catalog.py       151      1     46      2    98%   44, 90->92
+src\app\services\seed.py          154      2     36      2    98%   227, 274
+src\app\web\catalog_routes.py      44      2      2      1    93%   32-33, 116->130
+---------------------------------------------------------------------------
+TOTAL                             405      7     94      6    97%
+Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_cat.xml
+================== 122 passed, 1 xfailed in 69.48s (0:01:09) ==================
+Statement: %98.3 (eşik %80)
+Branch:    %93.6 (eşik %70)
+Kapsam eşikleri sağlandı.
+[exit 0]
