@@ -1,0 +1,97 @@
+"""Servis durum makinesi: 8 durum, 10 geçerli geçiş (BR-04, BR-05, BR-06, BR-09, BR-16)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import StrEnum
+
+from app.domain.errors import TransitionError
+
+
+class Status(StrEnum):
+    RECEIVED = "RECEIVED"
+    DIAGNOSING = "DIAGNOSING"
+    AWAITING_APPROVAL = "AWAITING_APPROVAL"
+    APPROVED = "APPROVED"
+    IN_REPAIR = "IN_REPAIR"
+    READY = "READY"
+    DELIVERED = "DELIVERED"
+    RETURNED_UNREPAIRED = "RETURNED_UNREPAIRED"
+
+
+S = Status
+STAFF_ROLES = frozenset({"ADMIN", "TECHNICIAN"})
+TERMINAL = frozenset({S.DELIVERED, S.RETURNED_UNREPAIRED})
+PRE_REPAIR = (S.RECEIVED, S.DIAGNOSING, S.AWAITING_APPROVAL, S.APPROVED)  # onarım başlamadı
+
+_LINEAR = (
+    (S.RECEIVED, S.DIAGNOSING),
+    (S.DIAGNOSING, S.AWAITING_APPROVAL),
+    (S.AWAITING_APPROVAL, S.APPROVED),
+    (S.APPROVED, S.IN_REPAIR),
+    (S.IN_REPAIR, S.READY),
+    (S.READY, S.DELIVERED),
+)
+VALID_TRANSITIONS = frozenset(_LINEAR) | {(s, S.RETURNED_UNREPAIRED) for s in PRE_REPAIR}
+
+
+@dataclass(frozen=True)
+class TransitionContext:
+    """Geçiş kararı için gereken olgular. Nasıl bulunduklarını üst katman belirler."""
+
+    actor_role: str  # ADMIN | TECHNICIAN | CUSTOMER
+    customer_owns_current_quote: bool = False  # müşteri kendi servisinin GÜNCEL teklifini onaylıyor
+    has_valid_quote: bool = False  # kayıtlı, geçerli teklif var
+    return_reason: str | None = None  # kayıtlı ret/iade kararı gerekçesi
+    final_amount_kurus: int = 0
+    paid_kurus: int = 0
+
+
+def allowed_targets(current: Status | str) -> frozenset[Status]:
+    current = Status(current)
+    return frozenset(t for (c, t) in VALID_TRANSITIONS if c == current)
+
+
+def assert_editable(status: Status | str) -> None:
+    """Terminal durumdaki kayıtta hiçbir değişikliğe izin verilmez (BR-09)."""
+    if Status(status) in TERMINAL:
+        raise TransitionError("Bu kayıt kapalıdır, değiştirilemez (BR-09).")
+
+
+def _invalid_pair_message(current: Status, target: Status) -> str:
+    if target == S.IN_REPAIR:
+        return "Müşteri onayı olmadan tamir başlatılamaz (BR-04)."
+    if target == S.DELIVERED:
+        return "Yalnız teslime hazır kayıt teslim edilebilir (BR-05)."
+    if target == S.RETURNED_UNREPAIRED:
+        return "Tamir başladıktan sonra tamirsiz iade yapılamaz (BR-05)."
+    return f"{current} durumundan {target} durumuna geçiş tanımlı değil."
+
+
+def check_transition(current: Status | str, target: Status | str, ctx: TransitionContext) -> Status:
+    """Geçişe izin veriliyorsa hedef durumu döner; değilse TransitionError fırlatır."""
+    current, target = Status(current), Status(target)
+    assert_editable(current)
+    if (current, target) not in VALID_TRANSITIONS:
+        raise TransitionError(_invalid_pair_message(current, target))
+
+    is_staff = ctx.actor_role in STAFF_ROLES
+    pair = (current, target)
+
+    if target == S.RETURNED_UNREPAIRED:
+        if not is_staff:
+            raise TransitionError("Tamirsiz iade için yetkili personel gerekir.")
+        if not (ctx.return_reason and ctx.return_reason.strip()):
+            raise TransitionError("Tamirsiz iade için kayıtlı ret/iade gerekçesi gerekir.")
+    elif pair == (S.AWAITING_APPROVAL, S.APPROVED):
+        if ctx.actor_role != "CUSTOMER" or not ctx.customer_owns_current_quote:
+            raise TransitionError(
+                "Teklifi yalnız müşterinin kendisi, güncel teklifi için onaylayabilir."
+            )
+    elif not is_staff:
+        raise TransitionError("Bu işlem için yetkili personel gerekir.")
+    elif pair == (S.DIAGNOSING, S.AWAITING_APPROVAL) and not ctx.has_valid_quote:
+        raise TransitionError("Müşteri onayına göndermek için geçerli bir teklif kaydedilmeli.")
+    elif pair == (S.READY, S.DELIVERED) and ctx.paid_kurus < ctx.final_amount_kurus:
+        raise TransitionError("Ödeme tamamlanmadan teslim edilemez (BR-06).")
+    return target
