@@ -30,3 +30,5 @@ six==1.17.0
 stevedore==5.10.0
 tomlkit==0.15.3
 truststore==0.10.5
+et_xmlfile==2.0.0
+openpyxl==3.1.5

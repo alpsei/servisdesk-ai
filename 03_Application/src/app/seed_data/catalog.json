@@ -1,0 +1,1336 @@
+{
+  "schema": "catalog/1",
+  "devices": [
+    {
+      "code": "DEV-01",
+      "device_type": "laptop",
+      "brand": "HP",
+      "model": "ProBook 445 14 inch G9 Notebook PC",
+      "model_code": null,
+      "source_url": "https://www.amd.com/content/dam/amd/en/documents/where-to-buy/partner-tech-docs/data-sheets/hp-probook-445-g9.pdf",
+      "source_url_2": "https://www.hp.com/ie-en/products/laptops/product-details/product-specifications/2101237373",
+      "crosscheck_url": null,
+      "accessed_on": "2026-12-10",
+      "notes": "HP veri sayfası (HP telifli, amd.com üzerinde barındırılıyor): max 32 GB DDR4-3200, 2 SODIMM, iki yuva erişilebilir. M.2 boyu ve PCIe nesli sayfada yok.",
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "cpu_socket": "yok",
+        "chipset": "yok",
+        "psu_model": "yok",
+        "case_model": "yok",
+        "ram_slots_total": 2,
+        "ram_soldered_gb": 0,
+        "ram_max_gb": 32,
+        "psu_watt": "yok",
+        "case_max_gpu_length_mm": "yok",
+        "cfg_ram_installed_gb": 0,
+        "cfg_ram_slots_free": 2,
+        "ram_speeds_mts": [
+          3200
+        ],
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": null,
+            "m2_key": null,
+            "pcie_gen": null,
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": "yok",
+        "gpu_upgradeable": false,
+        "pcie_x16_gen": "yok",
+        "psu_pcie_connectors": "yok"
+      }
+    },
+    {
+      "code": "DEV-02",
+      "device_type": "laptop",
+      "brand": "Lenovo",
+      "model": "LOQ 15IRX9",
+      "model_code": null,
+      "source_url": "https://psref.lenovo.com/syspool/Sys/PDF/LOQ/LOQ_15IRX9/LOQ_15IRX9_Spec.pdf",
+      "source_url_2": null,
+      "crosscheck_url": null,
+      "accessed_on": "2026-12-10",
+      "notes": "PSREF: iki DDR5 SODIMM yuvası, max 32 GB; iki M.2 2280 PCIe 4.0 x4 yuva. PSREF bir satırda 2242 yazıyor, yuva tanımı 2280; 2280 esas alındı. Ayrık RTX GPU dizüstü kartında, yükseltilemez.",
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "SO-DIMM",
+        "cpu_socket": "yok",
+        "chipset": "yok",
+        "psu_model": "yok",
+        "case_model": "yok",
+        "ram_slots_total": 2,
+        "ram_soldered_gb": 0,
+        "ram_max_gb": 32,
+        "psu_watt": "yok",
+        "case_max_gpu_length_mm": "yok",
+        "cfg_ram_installed_gb": 16,
+        "cfg_ram_slots_free": 1,
+        "ram_speeds_mts": [
+          4800,
+          5600
+        ],
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2280"
+            ],
+            "m2_key": null,
+            "pcie_gen": 4,
+            "max_gb": 1024
+          },
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2280"
+            ],
+            "m2_key": null,
+            "pcie_gen": 4,
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": "yok",
+        "gpu_upgradeable": false,
+        "pcie_x16_gen": "yok",
+        "psu_pcie_connectors": "yok"
+      }
+    },
+    {
+      "code": "DEV-03",
+      "device_type": "laptop",
+      "brand": "HP",
+      "model": "EliteBook 840 14 inch G10 Notebook PC",
+      "model_code": null,
+      "source_url": "https://www.hp.com/h20195/v2/GetPDF.aspx/c08487722.pdf",
+      "source_url_2": "https://hp.com/lk-en/products/laptops/product-details/product-specifications/2102605728",
+      "crosscheck_url": null,
+      "accessed_on": "2026-12-10",
+      "notes": "QuickSpecs: max 64 GB DDR5-5200 (2x32), 2 SODIMM; farklı hızdaki modüller düşük hızda çalışır. Depolama M.2 2280 PCIe Gen4x4, max 2 TB. Tümleşik GPU.",
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "SO-DIMM",
+        "cpu_socket": "yok",
+        "chipset": "yok",
+        "psu_model": "yok",
+        "case_model": "yok",
+        "ram_slots_total": 2,
+        "ram_soldered_gb": 0,
+        "ram_max_gb": 64,
+        "psu_watt": "yok",
+        "case_max_gpu_length_mm": "yok",
+        "cfg_ram_installed_gb": 16,
+        "cfg_ram_slots_free": 1,
+        "ram_speeds_mts": [
+          4800,
+          5200
+        ],
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2280"
+            ],
+            "m2_key": null,
+            "pcie_gen": 4,
+            "max_gb": 2048
+          }
+        ],
+        "bios_version_installed": "yok",
+        "gpu_upgradeable": false,
+        "pcie_x16_gen": "yok",
+        "psu_pcie_connectors": "yok"
+      }
+    },
+    {
+      "code": "DEV-04",
+      "device_type": "laptop",
+      "brand": "Lenovo",
+      "model": "ThinkPad L440",
+      "model_code": null,
+      "source_url": "https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_L440/ThinkPad_L440_Spec.PDF",
+      "source_url_2": null,
+      "crosscheck_url": null,
+      "accessed_on": "2026-12-10",
+      "notes": "PSREF: DDR3L PC3-12800, iki SO-DIMM, max 16 GB; 2.5in SATA 6Gb/s. Bazı modellerde WWAN ile paylaşımlı M.2 kart yuvası var, arayüzü PSREF'te yok; test yapılandırması bu seçeneksiz modeldir.",
+      "specs": {
+        "ram_generation": "DDR3",
+        "ram_form_factor": "SO-DIMM",
+        "cpu_socket": "yok",
+        "chipset": "yok",
+        "psu_model": "yok",
+        "case_model": "yok",
+        "ram_slots_total": 2,
+        "ram_soldered_gb": 0,
+        "ram_max_gb": 16,
+        "psu_watt": "yok",
+        "case_max_gpu_length_mm": "yok",
+        "cfg_ram_installed_gb": 4,
+        "cfg_ram_slots_free": 1,
+        "ram_speeds_mts": [
+          1600
+        ],
+        "storage_slots": [
+          {
+            "interface": "SATA",
+            "form_factors": [
+              "2.5in"
+            ],
+            "m2_key": "yok",
+            "pcie_gen": "yok",
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": "yok",
+        "gpu_upgradeable": false,
+        "pcie_x16_gen": "yok",
+        "psu_pcie_connectors": "yok"
+      }
+    },
+    {
+      "code": "DEV-05",
+      "device_type": "laptop",
+      "brand": "Lenovo",
+      "model": "ThinkPad X1 Carbon Gen 11",
+      "model_code": null,
+      "source_url": "https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_X1_Carbon_Gen_11/ThinkPad_X1_Carbon_Gen_11_Spec.pdf",
+      "source_url_2": null,
+      "crosscheck_url": null,
+      "accessed_on": "2026-12-10",
+      "notes": "PSREF: bellek kart üzerinde lehimli, yuva yok, yükseltilemez (16/32/64 GB seçenekleri; test yapılandırması 16 GB). Tümleşik Intel Iris Xe.",
+      "specs": {
+        "ram_generation": "LPDDR5X",
+        "ram_form_factor": "soldered",
+        "cpu_socket": "yok",
+        "chipset": "yok",
+        "psu_model": "yok",
+        "case_model": "yok",
+        "ram_slots_total": 0,
+        "ram_soldered_gb": 16,
+        "ram_max_gb": 64,
+        "psu_watt": "yok",
+        "case_max_gpu_length_mm": "yok",
+        "cfg_ram_installed_gb": 0,
+        "cfg_ram_slots_free": 0,
+        "ram_speeds_mts": [
+          6000,
+          6400
+        ],
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2280"
+            ],
+            "m2_key": null,
+            "pcie_gen": 4,
+            "max_gb": 2048
+          }
+        ],
+        "bios_version_installed": "yok",
+        "gpu_upgradeable": false,
+        "pcie_x16_gen": "yok",
+        "psu_pcie_connectors": "yok"
+      }
+    },
+    {
+      "code": "DEV-06",
+      "device_type": "desktop",
+      "brand": "ASUS",
+      "model": "PRIME B760M-A D4 + Corsair RM750e + NZXT H5 Flow (2024)",
+      "model_code": "PRIME B760M-A D4",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b760m-a-d4/techspec/",
+      "source_url_2": "https://www.corsair.com/ww/it/p/psu/cp-9020262-eu/rme-series-rm750e-fully-modular-low-noise-atx-power-supply-cp-9020262-eu",
+      "crosscheck_url": "https://support.nzxt.com/hc/en-us/articles/40225168535451-H5-Flow-2024-Specs",
+      "accessed_on": "2026-12-10",
+      "notes": "ASUS: 4 DIMM max 128 GB DDR4; iki M.2 Key M 2242/2260/2280 PCIe 4.0 x4; 4 SATA. Hız listesi OC ile karışık olduğundan NULL. Corsair sayfa başlığında RM850 geçiyor, güç tablosu 750 W. Kasa değeri NZXT destek sayfasından (crosscheck_url sütununda). BIOS 1205 sentetik.",
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "DIMM",
+        "cpu_socket": "LGA1700",
+        "chipset": "B760",
+        "psu_model": "Corsair RM750e (CP-9020262)",
+        "case_model": "NZXT H5 Flow (2024) CC-H52FB-01",
+        "ram_slots_total": 4,
+        "ram_soldered_gb": 0,
+        "ram_max_gb": 128,
+        "psu_watt": 750,
+        "case_max_gpu_length_mm": 410,
+        "cfg_ram_installed_gb": 16,
+        "cfg_ram_slots_free": 3,
+        "ram_speeds_mts": null,
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2242",
+              "M.2 2260",
+              "M.2 2280"
+            ],
+            "m2_key": "M",
+            "pcie_gen": 4,
+            "max_gb": null
+          },
+          {
+            "interface": "SATA",
+            "form_factors": [
+              "2.5in"
+            ],
+            "m2_key": "yok",
+            "pcie_gen": "yok",
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": "1205",
+        "gpu_upgradeable": true,
+        "pcie_x16_gen": 4,
+        "psu_pcie_connectors": {
+          "8-pin": 3,
+          "16-pin": 1
+        }
+      }
+    },
+    {
+      "code": "DEV-07",
+      "device_type": "desktop",
+      "brand": "ASUS",
+      "model": "PRIME B650M-A WIFI II + Corsair RM750e + NZXT H5 Flow (2024)",
+      "model_code": "PRIME B650M-A WIFI II",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/techspec/",
+      "source_url_2": "https://www.corsair.com/ww/it/p/psu/cp-9020262-eu/rme-series-rm750e-fully-modular-low-noise-atx-power-supply-cp-9020262-eu",
+      "crosscheck_url": "https://support.nzxt.com/hc/en-us/articles/40225168535451-H5-Flow-2024-Specs",
+      "accessed_on": "2026-12-10",
+      "notes": "ASUS: AM5, Ryzen 9000/8000/7000, 4 DIMM max 192 GB DDR5; M.2_1 Ryzen 7000/9000 ile PCIe 5.0 x4 (Ryzen 8000 ile 4.0), M.2_2 PCIe 4.0. ASUS CPU destek listesi okunmadı, BIOS NULL.",
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "DIMM",
+        "cpu_socket": "AM5",
+        "chipset": "B650",
+        "psu_model": "Corsair RM750e (CP-9020262)",
+        "case_model": "NZXT H5 Flow (2024) CC-H52FB-01",
+        "ram_slots_total": 4,
+        "ram_soldered_gb": 0,
+        "ram_max_gb": 192,
+        "psu_watt": 750,
+        "case_max_gpu_length_mm": 410,
+        "cfg_ram_installed_gb": 16,
+        "cfg_ram_slots_free": 3,
+        "ram_speeds_mts": null,
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2242",
+              "M.2 2260",
+              "M.2 2280"
+            ],
+            "m2_key": "M",
+            "pcie_gen": 5,
+            "max_gb": null
+          },
+          {
+            "interface": "SATA",
+            "form_factors": [
+              "2.5in"
+            ],
+            "m2_key": "yok",
+            "pcie_gen": "yok",
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": null,
+        "gpu_upgradeable": true,
+        "pcie_x16_gen": 4,
+        "psu_pcie_connectors": {
+          "8-pin": 3,
+          "16-pin": 1
+        }
+      }
+    },
+    {
+      "code": "DEV-08",
+      "device_type": "desktop",
+      "brand": "ASUS",
+      "model": "PRIME H610M-E D4 + Corsair CV450 + Fractal Design Core 1100",
+      "model_code": "PRIME H610M-E D4",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h610m-e-d4/techspec/",
+      "source_url_2": "https://www.corsair.com/ww/sv/p/psu/cp-9020209-ww/cv-series-cv450-450-watt-80-plus-bronze-certified-psu-cp-9020209-ww",
+      "crosscheck_url": "https://www.fractal-design.com/products/cases/core/core-1100/black/",
+      "accessed_on": "2026-12-10",
+      "notes": "ASUS: 2 DIMM max 64 GB DDR4; M.2_1 PCIe 3.0 x4, M.2_2 PCIe 3.0 x2. Corsair CV450: 450 W, tek kabloda 2x PCIe 8-pin (6+2); 12VHPWR sayfada yok. Fractal: GPU max 350 mm (kasa değeri crosscheck_url sütununda).",
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "DIMM",
+        "cpu_socket": "LGA1700",
+        "chipset": "H610",
+        "psu_model": "Corsair CV450 (CP-9020209)",
+        "case_model": "Fractal Design Core 1100 FD-CA-CORE-1100-BL",
+        "ram_slots_total": 2,
+        "ram_soldered_gb": 0,
+        "ram_max_gb": 64,
+        "psu_watt": 450,
+        "case_max_gpu_length_mm": 350,
+        "cfg_ram_installed_gb": 8,
+        "cfg_ram_slots_free": 1,
+        "ram_speeds_mts": [
+          2133,
+          2400,
+          2666,
+          2800,
+          2933,
+          3000,
+          3200
+        ],
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2242",
+              "M.2 2260",
+              "M.2 2280"
+            ],
+            "m2_key": "M",
+            "pcie_gen": 3,
+            "max_gb": null
+          },
+          {
+            "interface": "SATA",
+            "form_factors": [
+              "2.5in"
+            ],
+            "m2_key": "yok",
+            "pcie_gen": "yok",
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": null,
+        "gpu_upgradeable": true,
+        "pcie_x16_gen": 4,
+        "psu_pcie_connectors": {
+          "8-pin": 2
+        }
+      }
+    },
+    {
+      "code": "DEV-09",
+      "device_type": "laptop",
+      "brand": "Lenovo",
+      "model": "ThinkPad E14 Gen 5 (Intel)",
+      "model_code": null,
+      "source_url": "https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_E14_Gen_5_Intel/ThinkPad_E14_Gen_5_Intel_Spec.pdf",
+      "source_url_2": null,
+      "crosscheck_url": null,
+      "accessed_on": "2026-12-10",
+      "notes": "PSREF: 8 GB lehimli + bir DDR4 SO-DIMM (32 GB'a kadar), max 40 GB; iki M.2 2242 yuva (PCIe 3.0 x4 ve 4.0 x4), yuva başına 1 TB. Katalogda uyumlu 2242 NVMe ürün yok: 'uygun ürün bulunamadı' testi.",
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "cpu_socket": "yok",
+        "chipset": "yok",
+        "psu_model": "yok",
+        "case_model": "yok",
+        "ram_slots_total": 1,
+        "ram_soldered_gb": 8,
+        "ram_max_gb": 40,
+        "psu_watt": "yok",
+        "case_max_gpu_length_mm": "yok",
+        "cfg_ram_installed_gb": 0,
+        "cfg_ram_slots_free": 1,
+        "ram_speeds_mts": [
+          3200
+        ],
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2242"
+            ],
+            "m2_key": null,
+            "pcie_gen": 3,
+            "max_gb": 1024
+          },
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2242"
+            ],
+            "m2_key": null,
+            "pcie_gen": 4,
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": "yok",
+        "gpu_upgradeable": false,
+        "pcie_x16_gen": "yok",
+        "psu_pcie_connectors": "yok"
+      }
+    },
+    {
+      "code": "DEV-10",
+      "device_type": "laptop",
+      "brand": "Lenovo",
+      "model": "ThinkPad E14 Gen 2 (Intel)",
+      "model_code": null,
+      "source_url": "https://psref.lenovo.com/syspool/Sys/PDF/ThinkPad/ThinkPad_E14_Gen_2_Intel/ThinkPad_E14_Gen_2_Intel_Spec.pdf",
+      "source_url_2": null,
+      "crosscheck_url": null,
+      "accessed_on": "2026-12-10",
+      "notes": "BİLEREK EKSİK. PSREF: bir DDR4 SO-DIMM, max 32 GB; lehimli bellekten söz etmiyor, bu yüzden ram_soldered_gb NULL. Takılı bellek bilinmiyor. 2280 yuvanın PCIe nesli belgede çelişkili (4.0 ve 3.0), NULL.",
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "cpu_socket": "yok",
+        "chipset": "yok",
+        "psu_model": "yok",
+        "case_model": "yok",
+        "ram_slots_total": 1,
+        "ram_soldered_gb": null,
+        "ram_max_gb": 32,
+        "psu_watt": "yok",
+        "case_max_gpu_length_mm": "yok",
+        "cfg_ram_installed_gb": null,
+        "cfg_ram_slots_free": null,
+        "ram_speeds_mts": [
+          3200
+        ],
+        "storage_slots": [
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2242"
+            ],
+            "m2_key": null,
+            "pcie_gen": 3,
+            "max_gb": 512
+          },
+          {
+            "interface": "NVMe",
+            "form_factors": [
+              "M.2 2280"
+            ],
+            "m2_key": null,
+            "pcie_gen": null,
+            "max_gb": null
+          }
+        ],
+        "bios_version_installed": "yok",
+        "gpu_upgradeable": false,
+        "pcie_x16_gen": "yok",
+        "psu_pcie_connectors": "yok"
+      }
+    }
+  ],
+  "products": [
+    {
+      "code": "PRD-01",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "ValueRAM 16GB DDR4-3200 SODIMM (1R)",
+      "part_number": "KVR32S22S8/16",
+      "source_url": "https://kingston.com/en/memory/client/ddr4-3200mts-non_ecc-unbuffered-sodimm",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 250000,
+      "stock": 5,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 1,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-02",
+      "category": "RAM",
+      "brand": "HP",
+      "model": "HP 16GB DDR4-3200 SODIMM",
+      "part_number": "13L75AA",
+      "source_url": "https://hp.com/ie-en/products/accessories/product-details/38000194",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 235000,
+      "stock": 4,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 1,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-03",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "ValueRAM 16GB DDR4-3200 SODIMM (2R)",
+      "part_number": "KVR32S22D8/16",
+      "source_url": "https://kingston.com/en/memory/client/ddr4-3200mts-non_ecc-unbuffered-sodimm",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 250050,
+      "stock": 6,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 1,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-04",
+      "category": "RAM",
+      "brand": "HP",
+      "model": "HP 16GB DDR4 3200 SODIMM Memory",
+      "part_number": "8C4X9AA",
+      "source_url": "https://www.hp.com/emea_africa-en/products/accessories/product-details/product-specifications/2101926397",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 240000,
+      "stock": 1,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 1,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-05",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "ValueRAM 32GB DDR4-3200 SODIMM",
+      "part_number": "KVR32S22D8/32",
+      "source_url": "https://kingston.com/en/memory/client/ddr4-3200mts-non_ecc-unbuffered-sodimm",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 420000,
+      "stock": 3,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 32,
+        "modules_in_pack": 1,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-06",
+      "category": "RAM",
+      "brand": "HP",
+      "model": "HP 8GB DDR4-3200 SODIMM",
+      "part_number": "13L77AA",
+      "source_url": "https://hp.com/ng-en/products/accessories/product-details/38000202",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 130000,
+      "stock": 8,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 8,
+        "modules_in_pack": 1,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-07",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "ValueRAM 16GB DDR5-5600 SODIMM",
+      "part_number": "KVR56S46BS8-16",
+      "source_url": "https://kingston.com/en/memory/client/ddr5-5600mts-non_ecc-unbuffered-sodimm",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 270000,
+      "stock": 5,
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 1,
+        "speed_mts": 5600
+      }
+    },
+    {
+      "code": "PRD-08",
+      "category": "RAM",
+      "brand": "HP",
+      "model": "HP 32GB DDR5 5600MHz SODIMM Memory",
+      "part_number": "83P92AA",
+      "source_url": "https://hp.com/ie-en/products/accessories/product-details/product-specifications/2101758925",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 480000,
+      "stock": 3,
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 32,
+        "modules_in_pack": 1,
+        "speed_mts": 5600
+      }
+    },
+    {
+      "code": "PRD-09",
+      "category": "RAM",
+      "brand": "HP",
+      "model": "HP 8GB DDR5 5600MHz SODIMM Memory",
+      "part_number": "83P90AA",
+      "source_url": "https://hp.com/bd-en/products/accessories/product-details/product-specifications/2101758927",
+      "accessed_on": "2026-12-10",
+      "notes": "HP sayfası EliteBook 840 G10 ile uyumluluk listeliyor (DEV-03 çapraz kontrol).",
+      "price_kurus": 150000,
+      "stock": 0,
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 8,
+        "modules_in_pack": 1,
+        "speed_mts": 5600
+      }
+    },
+    {
+      "code": "PRD-10",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "ValueRAM 16GB DDR4-3200 DIMM",
+      "part_number": "KVR32N22S8/16",
+      "source_url": "https://www.kingston.com/en/memory/client/ddr4-3200mts-non_ecc-unbuffered-dimm",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 220000,
+      "stock": 6,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 1,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-11",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "ValueRAM 16GB DDR5-5600 DIMM",
+      "part_number": "KVR56U46BS8-16",
+      "source_url": "https://www.kingston.com/en/memory/client/ddr5-5600mts-non_ecc-unbuffered-dimm",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 260000,
+      "stock": 6,
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 1,
+        "speed_mts": 5600
+      }
+    },
+    {
+      "code": "PRD-12",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "ValueRAM 32GB DDR5-5600 DIMM",
+      "part_number": "KVR56U46BD8-32",
+      "source_url": "https://www.kingston.com/en/memory/client/ddr5-5600mts-non_ecc-unbuffered-dimm",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 460000,
+      "stock": 2,
+      "specs": {
+        "ram_generation": "DDR5",
+        "ram_form_factor": "DIMM",
+        "module_capacity_gb": 32,
+        "modules_in_pack": 1,
+        "speed_mts": 5600
+      }
+    },
+    {
+      "code": "PRD-13",
+      "category": "RAM",
+      "brand": "Corsair",
+      "model": "VENGEANCE 32GB (2x16GB) DDR4 SODIMM 3200MHz CL22 kit",
+      "part_number": "CMSX32GX4M2A3200C22",
+      "source_url": "https://www.corsair.com/ww/en/p/memory/cmsx32gx4m2a3200c22/vengeancea-series-32gb-2x16gb-ddr4-sodimm-3200mhz-cl22-memory-kit-cmsx32gx4m2a3200c22",
+      "accessed_on": "2026-12-10",
+      "notes": "Kit: bir stok birimi = 2 modül.",
+      "price_kurus": 490000,
+      "stock": 2,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": 16,
+        "modules_in_pack": 2,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-14",
+      "category": "RAM",
+      "brand": "Kingston",
+      "model": "FURY Impact DDR4 SODIMM",
+      "part_number": null,
+      "source_url": "https://kingston.com/en/memory/gaming/kingston-fury-impact-ddr4-memory",
+      "accessed_on": "2026-12-10",
+      "notes": "BİLEREK EKSİK: aile sayfasında parça no yok; kapasite 8/16/32 seçenekli, tek ürün belirsiz.",
+      "price_kurus": 200000,
+      "stock": 3,
+      "specs": {
+        "ram_generation": "DDR4",
+        "ram_form_factor": "SO-DIMM",
+        "module_capacity_gb": null,
+        "modules_in_pack": null,
+        "speed_mts": 3200
+      }
+    },
+    {
+      "code": "PRD-15",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "NV3 1TB",
+      "part_number": "SNV3S/1000G",
+      "source_url": "https://kingston.com/datasheets/SNV3S_tr.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 320000,
+      "stock": 7,
+      "specs": {
+        "ssd_interface": "NVMe",
+        "ssd_form_factor": "M.2 2280",
+        "ssd_m2_key": null,
+        "capacity_gb": 1000,
+        "ssd_pcie_gen": 4
+      }
+    },
+    {
+      "code": "PRD-16",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "NV3 500GB",
+      "part_number": "SNV3S/500G",
+      "source_url": "https://kingston.com/datasheets/SNV3S_tr.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 170000,
+      "stock": 5,
+      "specs": {
+        "ssd_interface": "NVMe",
+        "ssd_form_factor": "M.2 2280",
+        "ssd_m2_key": null,
+        "capacity_gb": 500,
+        "ssd_pcie_gen": 4
+      }
+    },
+    {
+      "code": "PRD-17",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "NV3 2TB",
+      "part_number": "SNV3S/2000G",
+      "source_url": "https://kingston.com/datasheets/SNV3S_tr.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 560000,
+      "stock": 2,
+      "specs": {
+        "ssd_interface": "NVMe",
+        "ssd_form_factor": "M.2 2280",
+        "ssd_m2_key": null,
+        "capacity_gb": 2000,
+        "ssd_pcie_gen": 4
+      }
+    },
+    {
+      "code": "PRD-18",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "FURY Renegade G5 1TB",
+      "part_number": "SFYR2S/1T0",
+      "source_url": "https://www.kingston.com/datasheets/sfyr2s_en.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 620000,
+      "stock": 2,
+      "specs": {
+        "ssd_interface": "NVMe",
+        "ssd_form_factor": "M.2 2280",
+        "ssd_m2_key": null,
+        "capacity_gb": 1024,
+        "ssd_pcie_gen": 5
+      }
+    },
+    {
+      "code": "PRD-19",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "A400 960GB 2.5in",
+      "part_number": "SA400S37/960G",
+      "source_url": "https://www.kingston.com/datasheets/SA400S37_us.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 260000,
+      "stock": 6,
+      "specs": {
+        "ssd_interface": "SATA",
+        "ssd_form_factor": "2.5in",
+        "ssd_m2_key": "yok",
+        "capacity_gb": 960,
+        "ssd_pcie_gen": "yok"
+      }
+    },
+    {
+      "code": "PRD-20",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "A400 480GB 2.5in",
+      "part_number": "SA400S37/480G",
+      "source_url": "https://www.kingston.com/datasheets/SA400S37_us.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 150000,
+      "stock": 4,
+      "specs": {
+        "ssd_interface": "SATA",
+        "ssd_form_factor": "2.5in",
+        "ssd_m2_key": "yok",
+        "capacity_gb": 480,
+        "ssd_pcie_gen": "yok"
+      }
+    },
+    {
+      "code": "PRD-21",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "A400 480GB M.2 2280",
+      "part_number": "SA400M8/480G",
+      "source_url": "https://www.kingston.com/datasheets/SA400S37_us.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 170000,
+      "stock": 3,
+      "specs": {
+        "ssd_interface": "SATA",
+        "ssd_form_factor": "M.2 2280",
+        "ssd_m2_key": null,
+        "capacity_gb": 480,
+        "ssd_pcie_gen": "yok"
+      }
+    },
+    {
+      "code": "PRD-22",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "Design-In M.2 2242 SATA 512GB",
+      "part_number": "OM4P0S3512Q-A0",
+      "source_url": "https://kingston.com/en/embedded/design-in-ssd",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 210000,
+      "stock": 3,
+      "specs": {
+        "ssd_interface": "SATA",
+        "ssd_form_factor": "M.2 2242",
+        "ssd_m2_key": null,
+        "capacity_gb": 512,
+        "ssd_pcie_gen": "yok"
+      }
+    },
+    {
+      "code": "PRD-23",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "NV3 1TB M.2 2230",
+      "part_number": "SNV3SM3/1T0",
+      "source_url": "https://www.kingston.com/en/ssd/nv3-nvme-pcie-ssd",
+      "accessed_on": "2026-12-10",
+      "notes": "2230 seçeneği Kingston ürün sayfasında; parça no Kingston NV3 veri sayfasının dağıtıcı kopyasından okundu, Alper/Rabia kingston.com'da teyit etmeli.",
+      "price_kurus": 340000,
+      "stock": 2,
+      "specs": {
+        "ssd_interface": "NVMe",
+        "ssd_form_factor": "M.2 2230",
+        "ssd_m2_key": null,
+        "capacity_gb": 1000,
+        "ssd_pcie_gen": 4
+      }
+    },
+    {
+      "code": "PRD-24",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "KC3000 1TB",
+      "part_number": "SKC3000S/1024G",
+      "source_url": "https://www.kingston.com/datasheets/KC3000_en.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 300000,
+      "stock": 0,
+      "specs": {
+        "ssd_interface": "NVMe",
+        "ssd_form_factor": "M.2 2280",
+        "ssd_m2_key": null,
+        "capacity_gb": 1024,
+        "ssd_pcie_gen": 4
+      }
+    },
+    {
+      "code": "PRD-25",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "A400 240GB 2.5in",
+      "part_number": "SA400S37/240G",
+      "source_url": "https://www.kingston.com/datasheets/SA400S37_us.pdf",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 100000,
+      "stock": 5,
+      "specs": {
+        "ssd_interface": "SATA",
+        "ssd_form_factor": "2.5in",
+        "ssd_m2_key": "yok",
+        "capacity_gb": 240,
+        "ssd_pcie_gen": "yok"
+      }
+    },
+    {
+      "code": "PRD-26",
+      "category": "SSD",
+      "brand": "Kingston",
+      "model": "NV3 500GB M.2 2230",
+      "part_number": "SNV3SM3/500G",
+      "source_url": "https://www.kingston.com/en/ssd/nv3-nvme-pcie-ssd",
+      "accessed_on": "2026-12-10",
+      "notes": "PRD-23 ile aynı not: parça no kingston.com'da teyit edilmeli.",
+      "price_kurus": 190000,
+      "stock": 4,
+      "specs": {
+        "ssd_interface": "NVMe",
+        "ssd_form_factor": "M.2 2230",
+        "ssd_m2_key": null,
+        "capacity_gb": 500,
+        "ssd_pcie_gen": 4
+      }
+    },
+    {
+      "code": "PRD-27",
+      "category": "CPU",
+      "brand": "Intel",
+      "model": "Core i7-14790F",
+      "part_number": "i7-14790F",
+      "source_url": "https://www.intel.com/content/www/us/en/products/sku/236779/intel-core-i5-processor-14400f-20m-cache-up-to-4-70-ghz/specifications.html",
+      "accessed_on": "2026-12-10",
+      "notes": "Intel sayfası FCLGA1700, 65 W. URL'deki ad kısmı (14400f) Intel'in eski adresi; sayfa i7-14790F gösteriyor. part_number olarak Intel işlemci numarası yazıldı.",
+      "price_kurus": 950000,
+      "stock": 3,
+      "specs": {
+        "cpu_socket": "LGA1700",
+        "cpu_generation": "14th Gen Core",
+        "tdp_w": 65
+      }
+    },
+    {
+      "code": "PRD-28",
+      "category": "CPU",
+      "brand": "Intel",
+      "model": "Core i7-14700K",
+      "part_number": "i7-14700K",
+      "source_url": "https://www.intel.com/content/www/us/en/products/sku/236783/intel-core-i7-processor-14700k-33m-cache-up-to-5-60-ghz/specifications.html",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 1100000,
+      "stock": 2,
+      "specs": {
+        "cpu_socket": "LGA1700",
+        "cpu_generation": "14th Gen Core",
+        "tdp_w": 125
+      }
+    },
+    {
+      "code": "PRD-29",
+      "category": "CPU",
+      "brand": "Intel",
+      "model": "Core i5-14600K",
+      "part_number": "i5-14600K",
+      "source_url": "https://www.intel.com/content/www/us/en/products/sku/236799/intel-core-i5-processor-14600k-24m-cache-up-to-5-30-ghz/specifications.html",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 820000,
+      "stock": 4,
+      "specs": {
+        "cpu_socket": "LGA1700",
+        "cpu_generation": "14th Gen Core",
+        "tdp_w": 125
+      }
+    },
+    {
+      "code": "PRD-30",
+      "category": "CPU",
+      "brand": "AMD",
+      "model": "Ryzen 5 7600",
+      "part_number": "100-100001015BOX",
+      "source_url": "https://www.amd.com/en/products/processors/desktops/ryzen/7000-series/amd-ryzen-5-7600.html",
+      "accessed_on": "2026-12-10",
+      "notes": "AMD: desteklenen yonga setleri A620, B650, B650E, X670, X670E, B840, B850, X870, X870E.",
+      "price_kurus": 720000,
+      "stock": 3,
+      "specs": {
+        "cpu_socket": "AM5",
+        "cpu_generation": "Ryzen 7000",
+        "tdp_w": 65
+      }
+    },
+    {
+      "code": "PRD-31",
+      "category": "CPU",
+      "brand": "AMD",
+      "model": "Ryzen 7 9700X",
+      "part_number": "100-100001404WOF",
+      "source_url": "https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-7-9700x.html",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 1150000,
+      "stock": 2,
+      "specs": {
+        "cpu_socket": "AM5",
+        "cpu_generation": "Ryzen 9000",
+        "tdp_w": 65
+      }
+    },
+    {
+      "code": "PRD-32",
+      "category": "CPU",
+      "brand": "AMD",
+      "model": "Ryzen 5 5600X",
+      "part_number": "100-100000065BOX",
+      "source_url": "https://www.amd.com/en/products/processors/desktops/ryzen/5000-series/amd-ryzen-5-5600X.html",
+      "accessed_on": "2026-12-10",
+      "notes": "TDP sayfa özetinde okunamadı, NULL.",
+      "price_kurus": 430000,
+      "stock": 3,
+      "specs": {
+        "cpu_socket": "AM4",
+        "cpu_generation": "Ryzen 5000",
+        "tdp_w": null
+      }
+    },
+    {
+      "code": "PRD-33",
+      "category": "CPU",
+      "brand": "Intel",
+      "model": "Core Ultra 5 245K",
+      "part_number": "245K",
+      "source_url": "https://www.intel.com/content/www/us/en/products/sku/241067/intel-core-ultra-5-processor-245k-24m-cache-up-to-5-20-ghz/specifications.html",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 900000,
+      "stock": 1,
+      "specs": {
+        "cpu_socket": "LGA1851",
+        "cpu_generation": "Core Ultra Series 2",
+        "tdp_w": 125
+      }
+    },
+    {
+      "code": "PRD-34",
+      "category": "GPU",
+      "brand": "ASUS",
+      "model": "DUAL-RTX4060-O8G",
+      "part_number": "DUAL-RTX4060-O8G",
+      "source_url": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4060-o8g/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 1250000,
+      "stock": 3,
+      "specs": {
+        "gpu_pcie": "PCIe 4.0",
+        "recommended_psu_w": 550,
+        "card_length_mm": 227.2,
+        "slot_width": 2.5,
+        "power_connectors": {
+          "8-pin": 1
+        }
+      }
+    },
+    {
+      "code": "PRD-35",
+      "category": "GPU",
+      "brand": "ASUS",
+      "model": "DUAL-RX7600-O8G-V2",
+      "part_number": "DUAL-RX7600-O8G-V2",
+      "source_url": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rx7600-o8g-v2/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 1150000,
+      "stock": 2,
+      "specs": {
+        "gpu_pcie": "PCIe 4.0",
+        "recommended_psu_w": 550,
+        "card_length_mm": 205,
+        "slot_width": 2.5,
+        "power_connectors": {
+          "8-pin": 1
+        }
+      }
+    },
+    {
+      "code": "PRD-36",
+      "category": "GPU",
+      "brand": "ASUS",
+      "model": "ROG-STRIX-RTX4080S-O16G-GAMING",
+      "part_number": "ROG-STRIX-RTX4080S-O16G-GAMING",
+      "source_url": "https://rog.asus.com/graphics-cards/graphics-cards/rog-strix/rog-strix-rtx4080s-o16g-gaming/spec/",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 5200000,
+      "stock": 2,
+      "specs": {
+        "gpu_pcie": "PCIe 4.0",
+        "recommended_psu_w": 850,
+        "card_length_mm": 357.6,
+        "slot_width": 3.5,
+        "power_connectors": {
+          "16-pin": 1
+        }
+      }
+    },
+    {
+      "code": "PRD-37",
+      "category": "GPU",
+      "brand": "ASUS",
+      "model": "TUF-RTX4070TIS-O16G-GAMING",
+      "part_number": "TUF-RTX4070TIS-O16G-GAMING",
+      "source_url": "https://www.asus.com/motherboards-components/graphics-cards/tuf-gaming/tuf-rtx4070tis-o16g-gaming/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 3800000,
+      "stock": 1,
+      "specs": {
+        "gpu_pcie": "PCIe 4.0",
+        "recommended_psu_w": 750,
+        "card_length_mm": 305,
+        "slot_width": 3.25,
+        "power_connectors": {
+          "16-pin": 1
+        }
+      }
+    },
+    {
+      "code": "PRD-38",
+      "category": "GPU",
+      "brand": "ASUS",
+      "model": "DUAL-RTX4070S-O12G",
+      "part_number": "DUAL-RTX4070S-O12G",
+      "source_url": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx4070s-o12g/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 3000000,
+      "stock": 2,
+      "specs": {
+        "gpu_pcie": "PCIe 4.0",
+        "recommended_psu_w": 750,
+        "card_length_mm": 267.01,
+        "slot_width": 2.56,
+        "power_connectors": {
+          "16-pin": 1
+        }
+      }
+    },
+    {
+      "code": "PRD-39",
+      "category": "GPU",
+      "brand": "ASUS",
+      "model": "DUAL-RTX3050-O6G",
+      "part_number": "DUAL-RTX3050-O6G",
+      "source_url": "https://www.asus.com/motherboards-components/graphics-cards/dual/dual-rtx3050-o6g/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": "ASUS sayfası güç konnektörü ve şerit sayısı (x8/x16) vermiyor; NULL.",
+      "price_kurus": 900000,
+      "stock": 4,
+      "specs": {
+        "gpu_pcie": "PCIe 4.0",
+        "recommended_psu_w": 450,
+        "card_length_mm": 201,
+        "slot_width": 2,
+        "power_connectors": null
+      }
+    },
+    {
+      "code": "PRD-40",
+      "category": "GPU",
+      "brand": "ASUS",
+      "model": "PRIME-RTX5070-O12G",
+      "part_number": "PRIME-RTX5070-O12G",
+      "source_url": "https://www.asus.com/motherboards-components/graphics-cards/prime/prime-rtx5070-o12g/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": null,
+      "price_kurus": 3300000,
+      "stock": 0,
+      "specs": {
+        "gpu_pcie": "PCIe 5.0",
+        "recommended_psu_w": 750,
+        "card_length_mm": 304,
+        "slot_width": 2.5,
+        "power_connectors": {
+          "16-pin": 1
+        }
+      }
+    }
+  ],
+  "cpu_support": [
+    {
+      "device": "DEV-06",
+      "product": "PRD-27",
+      "min_bios_version": "1205",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b760m-a-d4/helpdesk_qvl_cpu?model2Name=PRIME-B760M-A-D4",
+      "accessed_on": "2026-12-10",
+      "notes": "ASUS CPU Support: I7-14790F, validated since BIOS 1205"
+    },
+    {
+      "device": "DEV-06",
+      "product": "PRD-28",
+      "min_bios_version": "1205",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b760m-a-d4/helpdesk_qvl_cpu?model2Name=PRIME-B760M-A-D4",
+      "accessed_on": "2026-12-10",
+      "notes": "ASUS CPU Support: I7-14700K, validated since BIOS 1205"
+    },
+    {
+      "device": "DEV-06",
+      "product": "PRD-29",
+      "min_bios_version": "1205",
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b760m-a-d4/helpdesk_qvl_cpu?model2Name=PRIME-B760M-A-D4",
+      "accessed_on": "2026-12-10",
+      "notes": "ASUS CPU Support: I5-14600K, validated since BIOS 1205"
+    },
+    {
+      "device": "DEV-07",
+      "product": "PRD-30",
+      "min_bios_version": null,
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": "Teknik özellik sayfası Ryzen 7000 desteği yazıyor; ASUS CPU listesinden min BIOS okunmadı"
+    },
+    {
+      "device": "DEV-07",
+      "product": "PRD-31",
+      "min_bios_version": null,
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-b650m-a-wifi-ii/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": "Teknik özellik sayfası Ryzen 9000 desteği yazıyor; min BIOS okunmadı"
+    },
+    {
+      "device": "DEV-08",
+      "product": "PRD-29",
+      "min_bios_version": null,
+      "source_url": "https://www.asus.com/motherboards-components/motherboards/prime/prime-h610m-e-d4/techspec/",
+      "accessed_on": "2026-12-10",
+      "notes": "Teknik özellik sayfası 14. nesil desteği yazıyor; min BIOS okunmadı"
+    }
+  ]
+}
