@@ -5,6 +5,7 @@ ekranda not görünür; anahtar hiçbir çıktıda (yanıt, log, denetim, hata) 
 """
 
 import asyncio
+import io
 import json
 import logging
 
@@ -227,3 +228,73 @@ def test_strict_schema_helper_is_pure_and_keeps_enums_and_nullability():
     assert out["properties"]["task"]["enum"] == INTENT_SCHEMA["properties"]["task"]["enum"]
     assert {"type": "null"} in out["properties"]["category"]["anyOf"]
     assert "pattern" not in json.dumps(out) and "maxItems" not in json.dumps(out)
+
+
+class _Resp:
+    def __init__(self, body: bytes):
+        self.body = body
+
+    def read(self, *_):
+        return self.body
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+@pytest.mark.tc("TC-I-08")
+@pytest.mark.req("FR-16", "NFR-05")
+@pytest.mark.level("integration")
+def test_real_transport_sends_explicit_user_agent_and_never_python_default(monkeypatch):
+    from app.ai import providers
+
+    seen = {}
+
+    def fake_urlopen(request, timeout):
+        seen.update({k.lower(): v for k, v in request.header_items()})
+        return _Resp(json.dumps(ok_body(json.dumps(INTENT))).encode())
+
+    monkeypatch.setattr(providers.urllib.request, "urlopen", fake_urlopen)
+    asyncio.run(GroqClient(KEY, "m").extract_intent("x", {}))
+    assert seen["user-agent"] == providers.USER_AGENT
+    assert seen["user-agent"].startswith("servisdesk-ai/1.0") and "Python-urllib" not in str(seen)
+
+
+@pytest.mark.tc("TC-I-08")
+@pytest.mark.req("FR-16", "NFR-05")
+@pytest.mark.level("integration")
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        (b"<!DOCTYPE html><html><title>Attention Required</title></html>", "cloudflare_block"),
+        (
+            b'{"error": {"message": "Access denied", "code": "forbidden"}}',
+            "forbidden Access denied",
+        ),
+        (b"duz metin " + b"x" * 500, "duz metin"),
+        (f'{{"error": {{"message": "anahtar {KEY} gecersiz"}}}}'.encode(), "[gizli]"),
+    ],
+    ids=["html", "json", "plain_truncated", "key_masked"],
+)
+def test_403_body_summary_is_safe_and_key_free(monkeypatch, caplog, body, expected):
+    import urllib.error
+
+    from app.ai import providers
+
+    def deny(request, timeout):
+        raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {}, io.BytesIO(body))
+
+    monkeypatch.setattr(providers.urllib.request, "urlopen", deny)
+    with pytest.raises(LLMUnavailable) as caught:
+        asyncio.run(GroqClient(KEY, "m").extract_intent("x", {}))
+    err = caught.value
+    assert err.reason == "http_403" and expected in err.detail and len(err.detail) <= 200
+    assert KEY not in err.detail and KEY not in str(err) and "Bearer" not in err.detail
+    # yedeğe düşme logunda özet var, anahtar ve Authorization yok
+    client = FallbackClient(GroqClient(KEY, "m"))
+    with caplog.at_level(logging.DEBUG):
+        asyncio.run(client.extract_intent("32 GB RAM", {}))
+    assert "reason=http_403" in caplog.text and expected in caplog.text
+    assert KEY not in caplog.text and "Authorization" not in caplog.text

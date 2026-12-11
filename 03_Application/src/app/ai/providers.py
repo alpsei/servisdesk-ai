@@ -25,9 +25,10 @@ logger = logging.getLogger("app.ai")
 class LLMUnavailable(RuntimeError):
     """Sağlayıcıya ulaşılamadı veya yapılandırılmadı. `reason` yalnız kısa bir kod (loglanır)."""
 
-    def __init__(self, message: str, reason: str = "unavailable") -> None:
+    def __init__(self, message: str, reason: str = "unavailable", detail: str = "") -> None:
         super().__init__(message)
         self.reason = reason
+        self.detail = detail  # anahtarsız, kısaltılmış gövde özeti (yalnız HTTP hatalarında)
 
 
 class LLMClient(Protocol):
@@ -142,6 +143,8 @@ class OllamaClient:
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"  # sabit: anahtar başka adrese gitmez
 GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b"
+# Python varsayılan User-Agent'ı Cloudflare'de 403 alır; açık UA gönderilir.
+USER_AGENT = "servisdesk-ai/1.0 (+https://github.com/alpsei/servisdesk-ai)"
 GROQ_CALL_TIMEOUT_S = 20.0  # tek çağrı üst sınırı; iki deneme + yedek toplam bütçeye (55 sn) sığar
 _STRICT_DROP = frozenset(
     {"default", "title", "minimum", "maximum", "maxLength", "minLength", "maxItems", "minItems"}
@@ -167,6 +170,29 @@ def strict_schema(schema: Any) -> Any:
 Transport = Callable[[str, dict[str, str], dict[str, Any], float], dict[str, Any]]
 
 
+def summarize_error_body(raw: bytes | str, secrets: tuple[str, ...] = ()) -> str:
+    """HTTP hata gövdesinden güvenli özet: JSON ise error.message/code, HTML ise
+    `cloudflare_block`, değilse ilk 200 karakter. Verilen gizli değerler maskelenir."""
+    text = raw.decode("utf-8", "replace") if isinstance(raw, bytes) else raw
+    text = text.strip()
+    summary = ""
+    if text[:1] in "<" or "<html" in text[:300].lower():
+        summary = "cloudflare_block"
+    else:
+        try:
+            error = json.loads(text).get("error")
+            if isinstance(error, dict):
+                summary = " ".join(str(error[k]) for k in ("code", "message") if error.get(k))
+            elif error:
+                summary = str(error)
+        except (ValueError, AttributeError):
+            pass
+    summary = (summary or text)[:200]
+    for secret in filter(None, secrets):
+        summary = summary.replace(secret, "[gizli]")
+    return " ".join(summary.split())
+
+
 def _urllib_transport(
     url: str, headers: dict[str, str], body: dict[str, Any], timeout_s: float
 ) -> dict[str, Any]:
@@ -178,7 +204,13 @@ def _urllib_transport(
         with urllib.request.urlopen(request, timeout=timeout_s) as response:  # noqa: S310  # nosec B310
             return json.loads(response.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
-        raise LLMUnavailable(f"HTTP {exc.code}", reason=f"http_{exc.code}") from None
+        try:
+            body = exc.read(2000)
+        except (OSError, ValueError):
+            body = b""
+        token = headers.get("Authorization", "").removeprefix("Bearer ")
+        detail = summarize_error_body(body, (token,))
+        raise LLMUnavailable(f"HTTP {exc.code}", reason=f"http_{exc.code}", detail=detail) from None
     except TimeoutError:
         raise LLMUnavailable("zaman aşımı", reason="timeout") from None
     except (urllib.error.URLError, OSError):
@@ -220,7 +252,12 @@ class GroqClient:
         }
         if response_format is not None:
             body["response_format"] = response_format
-        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"}
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "User-Agent": USER_AGENT,
+            "Authorization": f"Bearer {self._key}",
+        }
         data = await asyncio.to_thread(self._transport, GROQ_URL, headers, body, self.timeout_s)
         try:
             return str(data["choices"][0]["message"]["content"])
@@ -281,12 +318,13 @@ class FallbackClient:
     def scoped(self) -> FallbackClient:
         return FallbackClient(self.primary, self.fallback)
 
-    def _fall(self, reason: str) -> None:
+    def _fall(self, reason: str, detail: str = "") -> None:
         self.fell_back = True
-        logger.warning("ai.fallback provider=%s reason=%s", self.primary.name, reason)
+        extra = f" detail={detail!r}" if detail else ""
+        logger.warning("ai.fallback provider=%s reason=%s%s", self.primary.name, reason, extra)
 
     async def extract_intent(self, query: str, schema: dict[str, Any]) -> Any:
-        reason = "bad_json"
+        reason, detail = "bad_json", ""
         if not self.fell_back:
             for _ in range(2):  # bozuk JSON'da tek yeniden deneme (mevcut mantık)
                 try:
@@ -296,12 +334,12 @@ class FallbackClient:
                 except IntentError:
                     continue
                 except LLMUnavailable as exc:
-                    reason = exc.reason
+                    reason, detail = exc.reason, exc.detail
                     break
                 except Exception:  # pylint: disable=broad-exception-caught  # sağlayıcı sınırı
                     reason = "error"
                     break
-            self._fall(reason)
+            self._fall(reason, detail)
         return await self.fallback.extract_intent(query, schema)
 
     async def explain(self, verified: dict[str, Any], mode: str) -> str | None:
@@ -310,7 +348,7 @@ class FallbackClient:
         try:
             return await self.primary.explain(verified, mode)
         except LLMUnavailable as exc:
-            self._fall(exc.reason)
+            self._fall(exc.reason, exc.detail)
         except Exception:  # pylint: disable=broad-exception-caught  # sağlayıcı sınırı
             self._fall("error")
         return None

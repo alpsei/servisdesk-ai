@@ -34,6 +34,8 @@ async def main() -> int:
         intent = parse_intent(raw)
     except LLMUnavailable as exc:
         print(f"BAŞARISIZ: {exc.reason} ({time.perf_counter() - started:.2f} sn)")
+        if exc.detail:
+            print(f"Gövde özeti (anahtarsız): {exc.detail}")
         return 1
     except IntentError:
         print(f"BAŞARISIZ: yanıt şemaya uymadı ({time.perf_counter() - started:.2f} sn)")
