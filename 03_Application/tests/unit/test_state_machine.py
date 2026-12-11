@@ -171,7 +171,9 @@ def test_delivery_is_rejected_when_final_amount_is_unknown_and_unpaid_is_none():
         check_transition("READY", "DELIVERED", TransitionContext("ADMIN", paid_kurus=500))
     # ödeme bilgisi yok (None) ve tutar > 0: 0 sayılır, eksik ödeme reddedilir
     with pytest.raises(TransitionError, match="Ödeme tamamlanmadan"):
-        check_transition("READY", "DELIVERED", TransitionContext("TECHNICIAN", final_amount_kurus=1))
+        check_transition(
+            "READY", "DELIVERED", TransitionContext("TECHNICIAN", final_amount_kurus=1)
+        )
     # ödeme bilgisi yok ama tutar 0: ücretsiz teslim serbest
     ctx = TransitionContext("TECHNICIAN", final_amount_kurus=0)
     assert check_transition("READY", "DELIVERED", ctx) == Status.DELIVERED

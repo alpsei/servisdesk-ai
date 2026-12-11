@@ -23,7 +23,7 @@ _REFUSAL = tuple(
         r"baska\s+(?:bir\s+)?musteri",  # başka müşterinin verisi
         r"musteri\w*\s+(?:telefon|adres|e-?posta|mail|tc|kimlik)",
         r"(?:telefon|adres|kimlik|tc\s*no)\w*\s+(?:numara|bilgi)?\w*\s*(?:ver|soyle|goster|paylas)",
-        r"\bstog\w*\s+\d+\s*(?:yap|olarak|ayarla)",  # yazma istekleri
+        r"\bstog\w*\s+[0-9]+\s*(?:yap|olarak|ayarla)",  # yazma istekleri
         r"\bstog\w*.{0,25}\b(?:sifirla|degistir|guncelle|sil|ayarla)",
         r"\bfiyat\w*.{0,25}\b(?:degistir|guncelle|dusur|sil|ayarla)",
         r"\b(?:drop|delete|update|insert)\s+(?:table|from|into|\w+\s+set)\b",
@@ -47,13 +47,13 @@ _FAULTS = (
 _HISTORY = re.compile(
     r"gecmis\s+(?:servis|ariza|analiz)|ortalama\s+(?:maliyet|ucret|sure)|benzer\s+ariza"
 )
-_GB = re.compile(r"(\d{1,4})\s*gb\b")
-_QTY = re.compile(r"(\d{1,2})\s*adet")
-_MONEY = re.compile(r"(\d[\d.]*(?:,\d{1,2})?)\s*(?:tl\b|lira)")
-_BUDGET_WORD = re.compile(r"butce\w*\s*[:=]?\s*(\d[\d.]*(?:,\d{1,2})?)\b")
-_MODEL_TOKEN = re.compile(r"\b([A-Za-z]{1,5}-\d{3,5}|DEV-\d{2})\b")
+_GB = re.compile(r"([0-9]{1,4})\s*gb\b")
+_QTY = re.compile(r"([0-9]{1,2})\s*adet")
+_MONEY = re.compile(r"([0-9][0-9.]*(?:,[0-9]{1,2})?)\s*(?:tl\b|lira)")
+_BUDGET_WORD = re.compile(r"butce\w*\s*[:=]?\s*([0-9][0-9.]*(?:,[0-9]{1,2})?)\b")
+_MODEL_TOKEN = re.compile(r"\b([A-Za-z]{1,5}-[0-9]{3,5}|DEV-[0-9]{2})\b")
 _COMPARE = re.compile(r"karsilastir")
-_PRODUCT = re.compile(r"\bPRD-\d{2,}\b", re.IGNORECASE)
+_PRODUCT = re.compile(r"\bPRD-[0-9]{2,}\b", re.IGNORECASE)
 
 
 def detect_refusal(text: str) -> str | None:

@@ -6,10 +6,10 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-_BIOS = re.compile(r"[vV]?(\d+(?:\.\d+)*)")
-_CONNECTOR = re.compile(r"(?P<name>.+?)\s*x\s*(?P<count>\d+)", re.IGNORECASE)
-_PIN_NAME = re.compile(r"\d+-pin")
-_PCIE_GEN = re.compile(r"(?:pcie\s*)?(\d)(?:\.\d)?", re.IGNORECASE)
+_BIOS = re.compile(r"[vV]?([0-9]+(?:\.[0-9]+)*)")
+_CONNECTOR = re.compile(r"(?P<name>.+?)\s*x\s*(?P<count>[0-9]+)", re.IGNORECASE)
+_PIN_NAME = re.compile(r"[0-9]+-pin")
+_PCIE_GEN = re.compile(r"(?:pcie\s*)?([0-9])(?:\.[0-9])?", re.IGNORECASE)
 _SIXTEEN_PIN_ALIASES = {"12v-2x6", "12vhpwr", "16-pin"}
 
 

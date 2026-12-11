@@ -15,7 +15,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.domain.faults import FAULT_CATEGORIES
 
 Task = Literal["hardware_search", "compare", "history_analysis", "out_of_scope"]
-PRODUCT_CODE = r"PRD-\d{2,}"
+PRODUCT_CODE = r"PRD-[0-9]{2,}"
 
 
 class IntentError(ValueError):

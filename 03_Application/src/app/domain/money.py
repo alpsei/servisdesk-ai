@@ -7,9 +7,9 @@ from decimal import Decimal
 
 from app.domain.errors import MoneyError
 
-_PLAIN = re.compile(r"\d+(?:[.,]\d{1,2})?")
-_TOO_MANY_DECIMALS = re.compile(r"\d+[.,]\d{3,}")
-_DISPLAY = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:,\d{2})?")
+_PLAIN = re.compile(r"[0-9]+(?:[.,][0-9]{1,2})?")
+_TOO_MANY_DECIMALS = re.compile(r"[0-9]+[.,][0-9]{3,}")
+_DISPLAY = re.compile(r"[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{2})?|[0-9]+(?:,[0-9]{2})?")
 
 
 def _from_parts(whole: str, fraction: str) -> int:

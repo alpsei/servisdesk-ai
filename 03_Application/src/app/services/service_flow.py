@@ -48,7 +48,7 @@ from app.services.uow import write_transaction
 
 Factory = sessionmaker
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
-_PHONE = re.compile(r"\+?[\d\s()-]{7,20}")
+_PHONE = re.compile(r"\+?[0-9\s()-]{7,20}")
 DEVICE_TYPES = ("laptop", "desktop")
 
 

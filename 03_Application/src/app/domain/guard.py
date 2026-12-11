@@ -7,17 +7,15 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 from app.domain.money import parse_display_tl
-from app.domain.text import lower_tr
+from app.domain.text import has_non_ascii_digit, lower_tr
 
-_PRODUCT_ID = re.compile(r"\bPRD-\d+\b")
-_SERVICE_ID = re.compile(r"\bSRV-\d+(?:-\d+)?\b")
-_NUMBER = r"\d[\d.]*(?:,\d{1,2})?"
+_PRODUCT_ID = re.compile(r"\bPRD-[0-9]+\b")
+_SERVICE_ID = re.compile(r"\bSRV-[0-9]+(?:-[0-9]+)?\b")
+_NUMBER = r"[0-9][0-9.]*(?:,[0-9]{1,2})?"
 # Tutar biçimleri: "1.800,00 TL", "1800 lira", "1.800,00 ₺" (sonek) ve "₺1.800,00" (önek)
-_AMOUNT = re.compile(
-    rf"({_NUMBER})\s*(?:TL\b|lira\w*|₺)|₺\s*({_NUMBER})", re.IGNORECASE
-)
-_STOCK = re.compile(r"stok\w*\D{0,12}?(\d+)|(\d+)\s*adet\s*stok", re.IGNORECASE)
-_DAYS = re.compile(r"(\d+(?:[.,]\d)?)\s*gün", re.IGNORECASE)
+_AMOUNT = re.compile(rf"({_NUMBER})\s*(?:TL\b|lira\w*|₺)|₺\s*({_NUMBER})", re.IGNORECASE)
+_STOCK = re.compile(r"stok\w*[^0-9]{0,12}?([0-9]+)|([0-9]+)\s*adet\s*stok", re.IGNORECASE)
+_DAYS = re.compile(r"([0-9]+(?:[.,][0-9])?)\s*gün", re.IGNORECASE)
 # Yasaklı kesinlik/garanti ifadeleri (lower_tr uygulanmış metinde aranır). "kesin" kökü yakalanır;
 # "kesin teşhis/değil..." çekinceli kullanımı ve "kesinti" (elektrik kesintisi) serbesttir.
 # "garanti" yalnız taahhüt biçimlerinde (garanti ed-/ver-, garantili) yasaktır; "garanti kapsamı"
@@ -42,7 +40,9 @@ class AllowedFacts:
 
 @dataclass(frozen=True)
 class Violation:
-    kind: str  # PRODUCT_ID | SERVICE_ID | AMOUNT | STOCK | DAYS | FORBIDDEN_PHRASE
+    kind: (
+        str  # PRODUCT_ID | SERVICE_ID | AMOUNT | STOCK | DAYS | NON_ASCII_DIGIT | FORBIDDEN_PHRASE
+    )
     text: str
 
 
@@ -59,6 +59,8 @@ def _day_violations(text: str, allowed: AllowedFacts) -> list[Violation]:
 def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
     """Boş sonuç = ihlal yok. "kesin teşhis değildir" gibi çekinceli ifadeler serbesttir."""
     found: list[Violation] = []
+    if has_non_ascii_digit(text):  # ASCII desenleri atlatabilir; doğrulanamayan rakam ihlaldir
+        found.append(Violation("NON_ASCII_DIGIT", "ASCII olmayan rakam"))
     for match in _PRODUCT_ID.findall(text):
         if match not in allowed.product_ids:
             found.append(Violation("PRODUCT_ID", match))
