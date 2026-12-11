@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, quote_summary %}
+{% set s = detail.service %}
+{% block title %}{{ s.tracking_no }}{% endblock %}
+{% block content %}
+<header class="service-head">
+  <div><p class="tracking">{{ s.tracking_no }}</p><p>{{ badge(s.status) }}</p></div>
+  <dl class="facts">
+    <dt>Cihaz</dt><dd>{{ s.brand }} {{ s.model }}</dd>
+    <dt>Arıza</dt><dd>{{ s.fault_description }}</dd>
+    <dt>Tahmini teslim</dt><dd>{{ s.expected_delivery_date }}</dd>
+  </dl>
+</header>
+{% if s.status in ["DELIVERED", "RETURNED_UNREPAIRED"] %}
+<div class="notice notice-closed" role="status">Bu kayıt kapalıdır.</div>
+{% endif %}
+
+{% if detail.quote and s.status != "DIAGNOSING" %}
+<section class="card stack">
+  <h2>Teklifim</h2>
+  {{ quote_summary(detail.quote, detail.quote_lines) }}
+  {% if s.status == "AWAITING_APPROVAL" %}
+  <details class="confirm">
+    <summary class="btn btn-primary">Teklifi onayla</summary>
+    <form method="post" action="/my/services/{{ s.tracking_no }}/quote/decision" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="decision" value="approve">
+      <p>Onaylıyor musunuz? Tutar {{ detail.quote.final_kurus|tl }}. Onaydan sonra tamir başlayabilir.</p>
+      <button class="btn btn-primary" type="submit">Evet, onayla</button>
+    </form>
+  </details>
+  {% endif %}
+</section>
+{% endif %}
+
+<section class="card">
+  <h2>Durum geçmişi</h2>
+  <table class="table"><thead><tr><th>Zaman</th><th>Durum</th></tr></thead><tbody>
+  {% for h in detail.history %}<tr><td>{{ h.at }}</td><td>{{ h.to_status|status_label }}</td></tr>{% endfor %}
+  </tbody></table>
+</section>
+{% endblock %}

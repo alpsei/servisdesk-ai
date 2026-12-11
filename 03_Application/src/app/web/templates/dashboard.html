@@ -5,13 +5,20 @@
 <section class="card">
   {% if user.role == "CUSTOMER" %}
   <h2>Servislerim</h2>
-  <p class="muted">Servis kayıtlarınız burada listelenecek. Şu an gösterilecek kayıt yok.</p>
+  {% if pending_quotes %}
+  <div class="notice notice-warn" role="status">
+    {{ pending_quotes }} teklifiniz onayınızı bekliyor. <a href="/my/services">Teklifi gör</a>
+  </div>
+  {% endif %}
+  <p><a class="btn btn-primary" href="/my/services">Servis kayıtlarımı aç</a></p>
   {% elif user.role == "TECHNICIAN" %}
-  <h2>Benim görevlerim</h2>
-  <p class="muted">Size atanan servisler burada listelenecek. Şu an atanmış servis yok.</p>
+  <h2>Servis işlemleri</h2>
+  <p><a class="btn btn-primary" href="/services/new">Yeni servis kaydı</a>
+     <a class="btn btn-secondary" href="/services">Servisleri listele</a></p>
   {% else %}
-  <h2>Genel durum</h2>
-  <p class="muted">Servis ve personel özetleri burada gösterilecek. Şu an gösterilecek veri yok.</p>
+  <h2>Servis işlemleri</h2>
+  <p><a class="btn btn-primary" href="/services/new">Yeni servis kaydı</a>
+     <a class="btn btn-secondary" href="/services">Servisleri listele</a></p>
   {% endif %}
 </section>
 {% endblock %}

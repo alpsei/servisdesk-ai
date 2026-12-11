@@ -11,9 +11,10 @@ from starlette.staticfiles import StaticFiles
 # Modeller içe aktarılınca tablolar Base'e kaydolur.
 from app import models as _models  # noqa: F401  # pylint: disable=unused-import
 from app.config import Config
-from app.db import Base, make_engine, make_session_factory
+from app.db import Base, make_engine, make_session_factory, make_write_session_factory
 from app.security import RedirectTo
-from app.web import auth, pages
+from app.services.errors import ForbiddenError, NotFoundError
+from app.web import auth, pages, service_routes
 from app.web.templating import BASE_DIR, render
 
 ERROR_TEXTS = {
@@ -39,6 +40,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.state.config = config
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
+    app.state.write_session_factory = make_write_session_factory(engine)
 
     app.add_middleware(
         SessionMiddleware,
@@ -59,10 +61,19 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
     app.include_router(auth.router)
     app.include_router(pages.router)
+    app.include_router(service_routes.router)
 
     @app.exception_handler(RedirectTo)
     async def handle_redirect(_request: Request, exc: RedirectTo):
         return RedirectResponse(exc.url, status_code=303)
+
+    @app.exception_handler(ForbiddenError)
+    async def handle_forbidden(request: Request, exc: ForbiddenError):
+        return render(request, "error.html", status_code=403, message=str(exc))
+
+    @app.exception_handler(NotFoundError)
+    async def handle_not_found(request: Request, _exc: NotFoundError):
+        return render(request, "error.html", status_code=404, message=ERROR_TEXTS[404])
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_error(request: Request, exc: StarletteHTTPException):

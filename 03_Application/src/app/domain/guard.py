@@ -6,6 +6,7 @@ import re
 from dataclasses import dataclass
 
 from app.domain.money import parse_display_tl
+from app.domain.text import lower_tr
 
 _PRODUCT_ID = re.compile(r"\bPRD-\d+\b")
 _SERVICE_ID = re.compile(r"\bSRV-\d+(?:-\d+)?\b")
@@ -28,10 +29,6 @@ class Violation:
     text: str
 
 
-def _lower_tr(text: str) -> str:
-    return text.replace("İ", "i").replace("I", "ı").lower()
-
-
 def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
     """Boş sonuç = ihlal yok. "kesin teşhis değildir" gibi çekinceli ifadeler serbesttir."""
     found: list[Violation] = []
@@ -49,7 +46,7 @@ def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
         count = int(match.group(1) or match.group(2))
         if count not in allowed.stock_counts:
             found.append(Violation("STOCK", match.group(0)))
-    lowered = _lower_tr(text)
+    lowered = lower_tr(text)
     for phrase in _FORBIDDEN:
         if phrase in lowered:
             found.append(Violation("FORBIDDEN_PHRASE", phrase))

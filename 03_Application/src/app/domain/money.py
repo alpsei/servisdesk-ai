@@ -69,3 +69,10 @@ def format_tl(kurus: int) -> str:
     sign = "-" if kurus < 0 else ""
     whole, fraction = divmod(abs(kurus), 100)
     return f"{sign}{whole:,}".replace(",", ".") + f",{fraction:02d} TL"
+
+
+def percent_to_bp(text: str) -> int:
+    """ "10" → 1000; "12,5" → 1250. Yüzde × 100 = basis point; kurallar tl_to_kurus ile aynıdır."""
+    if not isinstance(text, str):
+        raise MoneyError("İndirim oranı metin olarak verilmeli (örn. 10 veya 12,5).")
+    return tl_to_kurus(text)
