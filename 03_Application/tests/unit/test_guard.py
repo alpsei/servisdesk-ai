@@ -131,3 +131,40 @@ def test_guard_accepts_listed_amounts_in_every_notation(amount):
 def test_guard_checks_stock_claims_written_with_turkish_g_breve(claim):
     """Keşif (TC-I-11 çalışırken): 'stoğu 0' ifadesi 'stok' desenine uymadığı için atlanıyordu."""
     assert kinds(f"PRD-01 {claim}") == {"STOCK"}, claim
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Stokta olan PRD-01 ürünü 5.000,00 TL.",  # ürün kimliğindeki "01" stok iddiası değil
+        "Stoktaki PRD-13 paketi 4.900,00 TL.",
+        "Stokta 32 GB modül var, PRD-01 uygun.",  # birimli sayı (GB) stok sayısı değil
+        "Stokta bulunan 5 adet PRD-01 için 4.900,00 TL.",
+        "Stok durumu iyi; 2 gün içinde teslim.",  # "gün" birimli sayı
+        "Stok: 5",
+    ],
+)
+def test_guard_does_not_mistake_ids_and_unit_numbers_for_stock_claims(text):
+    """Gözlem (canlı Groq): ürün kimliği/birimli sayı "stok" sözcüğüne yakınsa AI metni gereksiz
+    atılıyordu (yanlış pozitif). Gerçek stok iddiaları aşağıdaki testlerle hâlâ yakalanır."""
+    assert "STOCK" not in kinds(text), text
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Stokta 99 adet var.",
+        "PRD-01 stokta 99 adet.",
+        "Stok: PRD-13 için 99 adet.",  # kimlik atlanır ama arkasındaki sayı yine denetlenir
+        "99 adet stok mevcut.",
+        "Stok durumu 12 (32 GB modül).",  # birimli sayı atlanır, 12 yine yakalanır
+    ],
+)
+def test_guard_still_catches_real_wrong_stock_claims(text):
+    assert "STOCK" in kinds(text), text

@@ -14,7 +14,17 @@ _SERVICE_ID = re.compile(r"\bSRV-[0-9]+(?:-[0-9]+)?\b")
 _NUMBER = r"[0-9][0-9.]*(?:,[0-9]{1,2})?"
 # Tutar biçimleri: "1.800,00 TL", "1800 lira", "1.800,00 ₺" (sonek) ve "₺1.800,00" (önek)
 _AMOUNT = re.compile(rf"({_NUMBER})\s*(?:TL\b|lira\w*|₺)|₺\s*({_NUMBER})", re.IGNORECASE)
-_STOCK = re.compile(r"sto[kğ]\w*[^0-9]{0,12}?([0-9]+)|([0-9]+)\s*adet\s*sto[kğ]", re.IGNORECASE)
+_STOCK_WORD = re.compile(r"sto[kğ]\w*", re.IGNORECASE)
+_STOCK_AFTER = re.compile(r"[^0-9]{0,12}?([0-9]+)")
+_STOCK_BEFORE = re.compile(r"([0-9]+)\s*adet\s*sto[kğ]", re.IGNORECASE)
+# "stok" sözcüğünden sonraki pencerede stok sayısı OLMAYAN sayılar: ürün/servis kimlikleri ve
+# birimli değerler ("stokta PRD-14 ve 32 GB ..." -> 14 ve 32 stok iddiası değildir).
+_NOT_A_COUNT = re.compile(
+    r"\b(?:PRD|SRV)-[0-9]+(?:-[0-9]+)?|"
+    r"[0-9][0-9.,]*\s*(?:gb|tb|mb|tl|lira\w*|₺|gün|mt/s|mt|mhz|ghz|w|mm|%)(?![a-zçğıöşü])",
+    re.IGNORECASE,
+)
+_STOCK_WINDOW = 40
 _DAYS = re.compile(r"([0-9]+(?:[.,][0-9])?)\s*gün", re.IGNORECASE)
 # Yasaklı kesinlik/garanti ifadeleri (lower_tr uygulanmış metinde aranır). "kesin" kökü yakalanır;
 # "kesin teşhis/değil..." çekinceli kullanımı ve "kesinti" (elektrik kesintisi) serbesttir.
@@ -56,6 +66,18 @@ def _day_violations(text: str, allowed: AllowedFacts) -> list[Violation]:
     ]
 
 
+def _stock_violations(text: str, allowed: AllowedFacts) -> list[Violation]:
+    claims: list[tuple[int, str]] = [
+        (int(m.group(1)), m.group(0)) for m in _STOCK_BEFORE.finditer(text)
+    ]
+    for word in _STOCK_WORD.finditer(text):
+        window = _NOT_A_COUNT.sub(" ", text[word.end() : word.end() + _STOCK_WINDOW])
+        after = _STOCK_AFTER.match(window)
+        if after:
+            claims.append((int(after.group(1)), word.group(0) + after.group(0)))
+    return [Violation("STOCK", raw) for count, raw in claims if count not in allowed.stock_counts]
+
+
 def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
     """Boş sonuç = ihlal yok. "kesin teşhis değildir" gibi çekinceli ifadeler serbesttir."""
     found: list[Violation] = []
@@ -72,10 +94,7 @@ def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
         kurus = parse_display_tl(match)
         if kurus is None or kurus not in allowed.amounts_kurus:
             found.append(Violation("AMOUNT", match))
-    for match in _STOCK.finditer(text):
-        count = int(match.group(1) or match.group(2))
-        if count not in allowed.stock_counts:
-            found.append(Violation("STOCK", match.group(0)))
+    found.extend(_stock_violations(text, allowed))
     found.extend(_day_violations(text, allowed))
     lowered = lower_tr(text)
     for pattern in _FORBIDDEN:
