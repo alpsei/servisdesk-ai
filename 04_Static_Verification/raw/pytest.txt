@@ -4,19 +4,19 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 332 items
+collected 334 items
 
-tests\integration\test_ai_groq.py ................                       [  4%]
-tests\integration\test_ai_pipeline.py .................................  [ 14%]
-tests\integration\test_ai_tc_full.py ......                              [ 16%]
-tests\integration\test_catalog_search.py ............................... [ 25%]
+tests\integration\test_ai_groq.py ..................                     [  5%]
+tests\integration\test_ai_pipeline.py .................................  [ 15%]
+tests\integration\test_ai_tc_full.py ......                              [ 17%]
+tests\integration\test_catalog_search.py ............................... [ 26%]
 ....                                                                     [ 27%]
 tests\integration\test_first_login.py .                                  [ 27%]
 tests\integration\test_seed.py .............                             [ 31%]
 tests\integration\test_service_flow.py ......                            [ 33%]
 tests\integration\test_service_stats.py .                                [ 33%]
-tests\system\test_ai_web.py ...............                              [ 37%]
-tests\system\test_catalog_admin.py ..........................            [ 45%]
+tests\system\test_ai_web.py ...............                              [ 38%]
+tests\system\test_catalog_admin.py ..........................            [ 46%]
 tests\system\test_catalog_web.py ......................                  [ 52%]
 tests\system\test_login_roles.py .                                       [ 52%]
 tests\system\test_service_flow_web.py ......                             [ 54%]
@@ -24,21 +24,21 @@ tests\system\test_service_gaps_web.py ....                               [ 55%]
 tests\unit\test_ai_timeout.py ..                                         [ 56%]
 tests\unit\test_ai_units.py ............................................ [ 69%]
 ....                                                                     [ 70%]
-tests\unit\test_ascii_digits.py .................                        [ 75%]
+tests\unit\test_ascii_digits.py .................                        [ 76%]
 tests\unit\test_compat_cpu_gpu.py ..                                     [ 76%]
 tests\unit\test_compat_ram.py .....                                      [ 78%]
 tests\unit\test_compat_ssd.py .                                          [ 78%]
 tests\unit\test_guard.py ........................................        [ 90%]
-tests\unit\test_history_stats.py ..                                      [ 90%]
+tests\unit\test_history_stats.py ..                                      [ 91%]
 tests\unit\test_pii.py .                                                 [ 91%]
 tests\unit\test_planner_filters.py ..                                    [ 91%]
 tests\unit\test_pricing.py ......                                        [ 93%]
-tests\unit\test_reports.py .                                             [ 93%]
+tests\unit\test_reports.py .                                             [ 94%]
 tests\unit\test_security.py .                                            [ 94%]
 tests\unit\test_state_machine.py ......                                  [ 96%]
 tests\unit\test_tracking.py .                                            [ 96%]
-tests\unit\test_validation_stock.py ..                                   [ 96%]
+tests\unit\test_validation_stock.py ..                                   [ 97%]
 tests\unit\test_xlsx_to_json.py ..........                               [100%]
 
-======================= 332 passed in 75.78s (0:01:15) ========================
+============================ 334 passed in 25.93s =============================
 [exit 0]
