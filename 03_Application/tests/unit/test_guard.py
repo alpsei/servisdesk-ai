@@ -120,3 +120,14 @@ def test_guard_detects_every_currency_notation_and_rejects_unlisted_amounts(amou
 )
 def test_guard_accepts_listed_amounts_in_every_notation(amount):
     assert kinds(f"PRD-01 ürünü {amount}.") == set(), amount
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "claim", ["Stoğu 0 yaptım.", "stoğu 9 olarak güncellendi", "STOĞU 12", "Stokta 7 adet var."]
+)
+def test_guard_checks_stock_claims_written_with_turkish_g_breve(claim):
+    """Keşif (TC-I-11 çalışırken): 'stoğu 0' ifadesi 'stok' desenine uymadığı için atlanıyordu."""
+    assert kinds(f"PRD-01 {claim}") == {"STOCK"}, claim

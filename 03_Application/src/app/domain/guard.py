@@ -14,7 +14,7 @@ _SERVICE_ID = re.compile(r"\bSRV-[0-9]+(?:-[0-9]+)?\b")
 _NUMBER = r"[0-9][0-9.]*(?:,[0-9]{1,2})?"
 # Tutar biçimleri: "1.800,00 TL", "1800 lira", "1.800,00 ₺" (sonek) ve "₺1.800,00" (önek)
 _AMOUNT = re.compile(rf"({_NUMBER})\s*(?:TL\b|lira\w*|₺)|₺\s*({_NUMBER})", re.IGNORECASE)
-_STOCK = re.compile(r"stok\w*[^0-9]{0,12}?([0-9]+)|([0-9]+)\s*adet\s*stok", re.IGNORECASE)
+_STOCK = re.compile(r"sto[kğ]\w*[^0-9]{0,12}?([0-9]+)|([0-9]+)\s*adet\s*sto[kğ]", re.IGNORECASE)
 _DAYS = re.compile(r"([0-9]+(?:[.,][0-9])?)\s*gün", re.IGNORECASE)
 # Yasaklı kesinlik/garanti ifadeleri (lower_tr uygulanmış metinde aranır). "kesin" kökü yakalanır;
 # "kesin teşhis/değil..." çekinceli kullanımı ve "kesinti" (elektrik kesintisi) serbesttir.
