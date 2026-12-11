@@ -59,7 +59,12 @@ def test_groq_success_uses_json_mode_and_keeps_decision_in_code(ai):
     assert answer.search.listed  # sonuç planner'dan (kod), LLM'den değil
     first = transport.calls[0]
     assert first["url"] == GROQ_URL and first["body"]["model"] == "test-model"
-    assert first["body"]["response_format"] == {"type": "json_object"}
+    fmt = first["body"]["response_format"]
+    assert fmt["type"] == "json_schema" and fmt["json_schema"]["strict"] is True
+    schema = fmt["json_schema"]["schema"]
+    assert schema["additionalProperties"] is False
+    assert set(schema["required"]) == set(schema["properties"])  # strict: hepsi zorunlu
+    assert "default" not in json.dumps(schema) and "minimum" not in json.dumps(schema)
     assert first["headers"]["Authorization"] == f"Bearer {KEY}"
     assert first["timeout"] <= 20
 
@@ -188,6 +193,37 @@ def test_provider_selection_defaults_and_env(monkeypatch):
     monkeypatch.setenv("GROQ_API_KEY", f"  {KEY}  ")
     monkeypatch.delenv("GROQ_MODEL", raising=False)
     config = Config.from_env(require_secret=False)
-    assert config.groq_api_key == KEY and config.groq_model == "llama-3.3-70b-versatile"
+    assert config.groq_api_key == KEY and config.groq_model == "openai/gpt-oss-20b"
     monkeypatch.setenv("GROQ_MODEL", "baska-model")
     assert Config.from_env(require_secret=False).groq_model == "baska-model"
+
+
+@pytest.mark.supporting("Groq: şema modu reddedilirse (HTTP 400) json_object'e iner ve hatırlar")
+def test_groq_schema_mode_unsupported_falls_back_to_json_object_and_remembers(ai):
+    transport = FakeTransport(
+        LLMUnavailable("HTTP 400", reason="http_400"),
+        ok_body(json.dumps(INTENT)),
+        ok_body("PRD-01 var."),
+        ok_body(json.dumps(INTENT)),
+        ok_body("PRD-01 var."),
+    )
+    client = groq(transport)
+    first = ask(ai, client)
+    assert not first.fell_back and first.provider == "groq"  # yedeğe (rules) DÜŞMEDİ
+    formats = [c["body"].get("response_format", {}).get("type") for c in transport.calls]
+    assert formats[:2] == ["json_schema", "json_object"]
+    ask(ai, client)  # ikinci istek doğrudan json_object ile gider
+    assert transport.calls[3]["body"]["response_format"] == {"type": "json_object"}
+
+
+@pytest.mark.supporting("Groq: strict şema üretici (tüm alanlar zorunlu, sınır anahtarları atılır)")
+def test_strict_schema_helper_is_pure_and_keeps_enums_and_nullability():
+    from app.ai.intent import INTENT_SCHEMA
+    from app.ai.providers import strict_schema
+
+    before = json.dumps(INTENT_SCHEMA, sort_keys=True)
+    out = strict_schema(INTENT_SCHEMA)
+    assert json.dumps(INTENT_SCHEMA, sort_keys=True) == before  # girdi değişmedi
+    assert out["properties"]["task"]["enum"] == INTENT_SCHEMA["properties"]["task"]["enum"]
+    assert {"type": "null"} in out["properties"]["category"]["anyOf"]
+    assert "pattern" not in json.dumps(out) and "maxItems" not in json.dumps(out)

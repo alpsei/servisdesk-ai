@@ -141,8 +141,29 @@ class OllamaClient:
 
 
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"  # sabit: anahtar başka adrese gitmez
-GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-20b"
 GROQ_CALL_TIMEOUT_S = 20.0  # tek çağrı üst sınırı; iki deneme + yedek toplam bütçeye (55 sn) sığar
+_STRICT_DROP = frozenset(
+    {"default", "title", "minimum", "maximum", "maxLength", "minLength", "maxItems", "minItems"}
+    | {"pattern", "format"}
+)
+
+
+def strict_schema(schema: Any) -> Any:
+    """Groq `strict: true` için şema: tüm alanlar zorunlu, ek alan yok, desteklenmeyen sınır
+    anahtarları atılır. Sınırları `parse_intent` yine denetler (güven kaynağı o)."""
+    if isinstance(schema, list):
+        return [strict_schema(item) for item in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {k: strict_schema(v) for k, v in schema.items() if k not in _STRICT_DROP}
+    props = out.get("properties")
+    if isinstance(props, dict):
+        out["required"] = list(props)
+        out["additionalProperties"] = False
+    return out
+
+
 Transport = Callable[[str, dict[str, str], dict[str, Any], float], dict[str, Any]]
 
 
@@ -181,12 +202,15 @@ class GroqClient:
         timeout_s: float = GROQ_CALL_TIMEOUT_S,
     ) -> None:
         self._key, self.model = key, model or GROQ_DEFAULT_MODEL
+        self._strict = True  # model/uç nokta şemayı reddederse (HTTP 400) json_object'e iner
         self._transport, self.timeout_s = transport, timeout_s
 
     def __repr__(self) -> str:
         return f"GroqClient(model={self.model!r}, key={'set' if self._key else 'unset'})"
 
-    async def _chat(self, system: str, user: str, *, as_json: bool) -> str:
+    async def _chat(
+        self, system: str, user: str, *, response_format: dict[str, Any] | None = None
+    ) -> str:
         if not self._key:
             raise LLMUnavailable("GROQ_API_KEY tanımlı değil.", reason="no_key")
         body: dict[str, Any] = {
@@ -194,8 +218,8 @@ class GroqClient:
             "temperature": 0,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
         }
-        if as_json:
-            body["response_format"] = {"type": "json_object"}
+        if response_format is not None:
+            body["response_format"] = response_format
         headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"}
         data = await asyncio.to_thread(self._transport, GROQ_URL, headers, body, self.timeout_s)
         try:
@@ -209,14 +233,26 @@ class GroqClient:
             f"üret: {json.dumps(schema, ensure_ascii=False)} "
             "Ürün, fiyat veya stok uydurma; bilmediğin alanı null bırak."
         )
-        return await self._chat(system, query, as_json=True)
+        if self._strict:
+            strict = {
+                "type": "json_schema",
+                "json_schema": {"name": "intent", "strict": True, "schema": strict_schema(schema)},
+            }
+            try:
+                return await self._chat(system, query, response_format=strict)
+            except LLMUnavailable as exc:
+                if exc.reason != "http_400":
+                    raise
+                self._strict = False  # şema modu desteklenmiyor: json_object'te kal
+                logger.warning("ai.groq_schema_mode_unsupported model=%s", self.model)
+        return await self._chat(system, query, response_format={"type": "json_object"})
 
     async def explain(self, verified: dict[str, Any], mode: str) -> str | None:  # pylint: disable=unused-argument
         system = (
             "Aşağıdaki doğrulanmış sonucu Türkçe, kısa ve yalnız bu verideki kimlik ve "
             "rakamlarla açıkla. Yeni ürün, fiyat, stok veya sayı ekleme."
         )
-        return await self._chat(system, json.dumps(verified, ensure_ascii=False), as_json=False)
+        return await self._chat(system, json.dumps(verified, ensure_ascii=False))
 
 
 class FallbackClient:

@@ -21,7 +21,7 @@ class Config:  # pylint: disable=too-many-instance-attributes
     ai_total_timeout_s: float = 55.0
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = ""  # ADR-06 ölçümü bekliyor: model adı seçilmedi
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-20b"
     groq_api_key: str = field(default="", repr=False)  # yalnız ortamdan; repoya/loga/ekrana girmez
 
     @classmethod
@@ -52,6 +52,6 @@ class Config:  # pylint: disable=too-many-instance-attributes
             ai_total_timeout_s=timeout,
             ollama_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
             ollama_model=os.environ.get("OLLAMA_MODEL", ""),
-            groq_model=os.environ.get("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile",
+            groq_model=os.environ.get("GROQ_MODEL", "").strip() or "openai/gpt-oss-20b",
             groq_api_key=os.environ.get("GROQ_API_KEY", "").strip(),
         )

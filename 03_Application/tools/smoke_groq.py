@@ -26,7 +26,7 @@ async def main() -> int:
     if not key:
         print("GROQ_API_KEY ortam değişkeni tanımlı değil; çağrı yapılmadı.")
         return 2
-    client = GroqClient(key, os.environ.get("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile")
+    client = GroqClient(key, os.environ.get("GROQ_MODEL", "").strip() or "openai/gpt-oss-20b")
     print(f"Model: {client.model}\nSorgu: {QUERY}")
     started = time.perf_counter()
     try:
