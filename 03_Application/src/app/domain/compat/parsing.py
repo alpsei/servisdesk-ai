@@ -51,7 +51,12 @@ def as_list(value: Any) -> list[str] | None:
     """';' ayraçlı metin veya liste → temiz metin listesi; bilinmiyorsa None."""
     if is_unknown(value):
         return None
-    items = value.split(";") if isinstance(value, str) else list(value)
+    if isinstance(value, str):
+        items = value.split(";")
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        items = list(value)
+    else:
+        items = [value]  # tek sayı/değer ("3200") liste gibi okunur; çökme yok
     return [str(item).strip() for item in items if str(item).strip()]
 
 
