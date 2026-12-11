@@ -268,3 +268,22 @@ def test_ownership_filter_is_applied_in_the_data_access_layer(flow):
         )
         with pytest.raises(ForbiddenError):
             list_my_services(db, flow.staff)  # personel için "benim servislerim" yok
+
+
+@pytest.mark.supporting(
+    "ADR-17: benzer arıza = aynı kategori (+cihaz türü); kategorisiz kayıt girmez"
+)
+def test_similar_fault_analysis_ignores_uncategorized_and_other_category_records(flow):
+    from app.services.stats import analyze_similar_faults
+
+    flow.history_row("RAM_BELLEK", 100_000, 1)
+    flow.history_row("RAM_BELLEK", 200_000, 2)
+    flow.history_row("RAM_BELLEK", 300_000, 3, device_type="desktop")
+    flow.history_row(None, 900_000, 4)  # kategorisiz: analize girmez
+    flow.history_row("DEPOLAMA", 800_000, 5)  # başka kategori
+    with flow.app.state.session_factory() as db:
+        staff = db.get(User, flow.staff.id)
+        both = analyze_similar_faults(db, staff, "RAM_BELLEK")
+        laptop = analyze_similar_faults(db, staff, "RAM_BELLEK", "laptop")
+    assert both.stats.usable_count == 3 and len(both.stats.source_ids) == 3
+    assert laptop.stats.usable_count == 2 and not laptop.stats.sufficient  # 3 altı: sayı yok

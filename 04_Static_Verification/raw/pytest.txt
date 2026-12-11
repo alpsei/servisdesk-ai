@@ -4,7 +4,7 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 315 items
+collected 316 items
 
 tests\integration\test_ai_pipeline.py .................................  [ 10%]
 tests\integration\test_ai_tc_full.py ......                              [ 12%]
@@ -12,12 +12,12 @@ tests\integration\test_catalog_search.py ............................... [ 22%]
 ....                                                                     [ 23%]
 tests\integration\test_first_login.py .                                  [ 23%]
 tests\integration\test_seed.py .............                             [ 27%]
-tests\integration\test_service_flow.py .....                             [ 29%]
-tests\integration\test_service_stats.py .                                [ 29%]
+tests\integration\test_service_flow.py ......                            [ 29%]
+tests\integration\test_service_stats.py .                                [ 30%]
 tests\system\test_ai_web.py ..............                               [ 34%]
 tests\system\test_catalog_admin.py ..........................            [ 42%]
 tests\system\test_catalog_web.py ......................                  [ 49%]
-tests\system\test_login_roles.py .                                       [ 49%]
+tests\system\test_login_roles.py .                                       [ 50%]
 tests\system\test_service_flow_web.py ......                             [ 51%]
 tests\system\test_service_gaps_web.py ....                               [ 53%]
 tests\unit\test_ai_timeout.py ..                                         [ 53%]
@@ -39,5 +39,5 @@ tests\unit\test_tracking.py .                                            [ 96%]
 tests\unit\test_validation_stock.py ..                                   [ 96%]
 tests\unit\test_xlsx_to_json.py ..........                               [100%]
 
-======================= 315 passed in 62.73s (0:01:02) ========================
+======================= 316 passed in 74.85s (0:01:14) ========================
 [exit 0]

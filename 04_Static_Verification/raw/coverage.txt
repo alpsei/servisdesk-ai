@@ -4,7 +4,7 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 315 items
+collected 316 items
 
 tests\unit\test_ai_timeout.py ..                                         [  0%]
 tests\unit\test_ai_units.py ............................................ [ 14%]
@@ -26,11 +26,11 @@ tests\unit\test_validation_stock.py ..                                   [ 43%]
 tests\unit\test_xlsx_to_json.py ..........                               [ 46%]
 tests\integration\test_ai_pipeline.py .................................  [ 57%]
 tests\integration\test_ai_tc_full.py ......                              [ 59%]
-tests\integration\test_catalog_search.py ............................... [ 69%]
+tests\integration\test_catalog_search.py ............................... [ 68%]
 ....                                                                     [ 70%]
 tests\integration\test_first_login.py .                                  [ 70%]
 tests\integration\test_seed.py .............                             [ 74%]
-tests\integration\test_service_flow.py .....                             [ 76%]
+tests\integration\test_service_flow.py ......                            [ 76%]
 tests\integration\test_service_stats.py .                                [ 76%]
 tests\system\test_ai_web.py ..............                               [ 81%]
 tests\system\test_catalog_admin.py ..........................            [ 89%]
@@ -106,7 +106,7 @@ src\app\web\templating.py              21      0      0      0   100%
 -------------------------------------------------------------------------------
 TOTAL                                3029     88    710     51    96%
 Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_all.xml
-============================ 315 passed in 36.95s =============================
+======================= 316 passed in 100.73s (0:01:40) =======================
 [exit 0]
 
 $ python tools/check_coverage.py cov_all.xml --stmt 80 --branch 70
@@ -121,7 +121,7 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 315 items
+collected 316 items
 
 tests\unit\test_ai_timeout.py ..                                         [  0%]
 tests\unit\test_ai_units.py ............................................ [ 14%]
@@ -143,11 +143,11 @@ tests\unit\test_validation_stock.py ..                                   [ 43%]
 tests\unit\test_xlsx_to_json.py ..........                               [ 46%]
 tests\integration\test_ai_pipeline.py .................................  [ 57%]
 tests\integration\test_ai_tc_full.py ......                              [ 59%]
-tests\integration\test_catalog_search.py ............................... [ 69%]
+tests\integration\test_catalog_search.py ............................... [ 68%]
 ....                                                                     [ 70%]
 tests\integration\test_first_login.py .                                  [ 70%]
 tests\integration\test_seed.py .............                             [ 74%]
-tests\integration\test_service_flow.py .....                             [ 76%]
+tests\integration\test_service_flow.py ......                            [ 76%]
 tests\integration\test_service_stats.py .                                [ 76%]
 tests\system\test_ai_web.py ..............                               [ 81%]
 tests\system\test_catalog_admin.py ..........................            [ 89%]
@@ -160,7 +160,7 @@ tests\system\test_service_gaps_web.py ....                               [100%]
 ______________ coverage: platform win32, python 3.12.10-final-0 _______________
 
 Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_svc.xml
-======================= 315 passed in 98.80s (0:01:38) ========================
+======================= 316 passed in 96.51s (0:01:36) ========================
 [exit 0]
 
 $ python tools/check_coverage.py cov_svc.xml --stmt 80 --branch 70
@@ -175,7 +175,7 @@ platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
 rootdir: C:\Users\alper\Desktop\servisdesk-ai\03_Application
 configfile: pyproject.toml
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
-collected 315 items
+collected 316 items
 
 tests\unit\test_ai_timeout.py ..                                         [  0%]
 tests\unit\test_ai_units.py ............................................ [ 14%]
@@ -197,11 +197,11 @@ tests\unit\test_validation_stock.py ..                                   [ 43%]
 tests\unit\test_xlsx_to_json.py ..........                               [ 46%]
 tests\integration\test_ai_pipeline.py .................................  [ 57%]
 tests\integration\test_ai_tc_full.py ......                              [ 59%]
-tests\integration\test_catalog_search.py ............................... [ 69%]
+tests\integration\test_catalog_search.py ............................... [ 68%]
 ....                                                                     [ 70%]
 tests\integration\test_first_login.py .                                  [ 70%]
 tests\integration\test_seed.py .............                             [ 74%]
-tests\integration\test_service_flow.py .....                             [ 76%]
+tests\integration\test_service_flow.py ......                            [ 76%]
 tests\integration\test_service_stats.py .                                [ 76%]
 tests\system\test_ai_web.py ..............                               [ 81%]
 tests\system\test_catalog_admin.py ..........................            [ 89%]
@@ -230,7 +230,7 @@ src\app\web\catalog_routes.py      93      5      6      2    93%   32-33, 117-1
 ---------------------------------------------------------------------------
 TOTAL                            1093     36    244     16    96%
 Coverage XML written to file C:/Users/alper/AppData/Local/Temp/claude/s/634377096219/scratchpad/cov_ai.xml
-======================= 315 passed in 97.70s (0:01:37) ========================
+======================= 316 passed in 99.58s (0:01:39) ========================
 [exit 0]
 
 $ python tools/check_coverage.py cov_ai.xml --stmt 80 --branch 70
