@@ -252,6 +252,7 @@ def test_ai_and_manual_search_all_scenarios_budget_stock_special_chars(
 def test_compare_two_compatible_stocked_products_within_budget_matches_db(app, seeded_session):
     from app.domain.money import format_tl
     from app.models import Product
+    from app.web.labels import field_label
 
     client = seeded_session("CUSTOMER", 2)
     with app.state.session_factory() as db:
@@ -268,10 +269,12 @@ def test_compare_two_compatible_stocked_products_within_budget_matches_db(app, s
     # teknik farklar yalnız kayıtlı alanlardan, DB ile aynı değerlerle
     diff = _section_h3(page, "Teknik farklar")
     differing = {k for k in {*a.specs, *b.specs} if str(a.specs.get(k)) != str(b.specs.get(k))}
-    assert differing and all(k in diff for k in differing)
+    assert differing and all(field_label(k) in diff for k in differing)  # Türkçe etiketle
     assert str(a.specs["module_capacity_gb"]) in diff and str(b.specs["module_capacity_gb"]) in diff
     same = {k for k in a.specs if k not in differing}
-    assert not any(f"<td>{k}</td>" in diff for k in same)  # aynı olan alan farklar tablosunda yok
+    assert not any(
+        f"<td>{field_label(k)}</td>" in diff for k in same
+    )  # aynı olan alan farklar tablosunda yok
 
 
 def _section_h3(page, title):

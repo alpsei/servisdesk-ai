@@ -331,7 +331,46 @@ def resolve_device(db: Session, text: str | None) -> DeviceModel | None:
         keys = [_fold(device.code), _fold(device.model_code or ""), _fold(device.model)]
         if needle in keys[:2] or (keys[2] and (keys[2] in needle or needle in keys[2])):
             hits.append(device)
-    return hits[0] if len(hits) == 1 else None
+    if hits:
+        return hits[0] if len(hits) == 1 else None  # birden fazla: belirsiz (emin değilim)
+    return _resolve_by_tokens(list_devices_all_active(db), needle)
+
+
+_TOKEN = re.compile(r"[a-z0-9]+")
+
+
+def _device_tokens(device: DeviceModel) -> set[str]:
+    return set(_TOKEN.findall(_fold(f"{device.brand} {device.model} {device.model_code or ''}")))
+
+
+def _longest_run(query_tokens: list[str], device_tokens: set[str]) -> int:
+    """Sorgudaki ardışık, tümü cihaz adında geçen en uzun dizinin uzunluğu. Dizi en az 2 sözcük
+    olmalı ve en az bir rakamlı sözcük (model no) içermeli: "hp" ya da "thinkpad" tek başına
+    eşleşme sayılmaz."""
+    best = 0
+    for start in range(len(query_tokens)):
+        for end in range(start + 1, len(query_tokens) + 1):
+            run = query_tokens[start:end]
+            if not set(run) <= device_tokens:
+                break
+            if len(run) >= 2 and any(any(ch.isdigit() for ch in tok) for tok in run):
+                best = max(best, len(run))
+    return best
+
+
+def _resolve_by_tokens(devices: list[DeviceModel], needle: str) -> DeviceModel | None:
+    """Kısmi ad ("HP ProBook 445 G9"): küçük harf, boşluk/tire farkı yok sayılır. En uzun
+    eşleşen tek cihaz döner; beraberlikte None (belirsiz: kullanıcı listeden seçer)."""
+    query_tokens = _TOKEN.findall(needle)
+    scored = sorted(
+        ((_longest_run(query_tokens, _device_tokens(d)), d.code, d) for d in devices),
+        key=lambda item: (-item[0], item[1]),
+    )
+    if not scored or scored[0][0] < 2:
+        return None
+    if len(scored) > 1 and scored[1][0] == scored[0][0]:
+        return None
+    return scored[0][2]
 
 
 @dataclass(frozen=True)

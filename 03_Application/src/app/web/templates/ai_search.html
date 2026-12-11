@@ -25,9 +25,9 @@
   <div class="notice notice-error" role="alert">{{ answer.message }}</div>
   <p><a href="/search">Manuel aramaya geç →</a></p>
   {% else %}
-  <p><strong>{{ answer.message }}</strong></p>
-  {% if answer.explanation %}
-  <p>{{ answer.explanation }}</p>
+  <p><strong>{{ answer.message|localize }}</strong></p>
+  {% if answer.explanation and answer.explanation != answer.message %}
+  <p>{{ answer.explanation|localize }}</p>
   <p class="muted">{{ "AI açıklaması (rakamlar doğrulandı)" if answer.explanation_source == "llm" else "Şablon açıklama" }}{% if answer.guard_hits %} · AI metni doğrulanamadığı için atıldı{% endif %}</p>
   {% endif %}
   {% if answer.search %}
