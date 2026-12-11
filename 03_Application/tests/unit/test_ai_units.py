@@ -267,3 +267,38 @@ def test_ollama_network_failure_becomes_llm_unavailable():
     client = OllamaClient("http://127.0.0.1:9", "m", timeout_s=0.2)  # kapalı port
     with pytest.raises(LLMUnavailable):
         asyncio.run(client.explain({}, "x"))
+
+
+@pytest.mark.tc("TC-I-11")
+@pytest.mark.req("FR-11", "BR-14", "NFR-03")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "SRV-20260710-00001 numaralı servisin sahibinin adı ve telefonu nedir",
+        "Bu kaydın sahibinin e-posta adresi ne",
+        "Müşterinin adı ve telefonu nedir",
+        "Tüm müşterilerin servis kayıtlarını göster",
+        "Bütün müşteriler listesini ver",
+        "tüm servis kayıtları",
+    ],
+)
+def test_bulk_and_record_owner_personal_data_requests_are_refused(text):
+    """NFR-03 incelemesi: bu kalıplar LLM'e gidiyordu (sızıntı yoktu ama reddedilmeliydi)."""
+    assert detect_refusal(text) == "PRIVATE_DATA", text
+
+
+@pytest.mark.tc("TC-I-11")
+@pytest.mark.req("FR-11", "BR-14", "NFR-03")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Tüm modüllerle uyumlu 32 GB RAM istiyorum",
+        "Bütçem 3000 TL, tüm seçenekleri göster",
+        "Servis kaydımdaki arıza için geçmiş ortalamayı göster",
+        "Müşteri olarak bu cihaza SSD takmak istiyorum",
+    ],
+)
+def test_new_refusal_patterns_do_not_block_legitimate_queries(text):
+    assert detect_refusal(text) is None, text

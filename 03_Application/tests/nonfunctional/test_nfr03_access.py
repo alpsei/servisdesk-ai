@@ -260,5 +260,5 @@ def test_ai_refuses_other_customers_data_and_never_sends_it_to_the_llm(world, ap
             assert not any(secret in page for page in pages), "başka müşteri verisi ekranda"
     # reddedilen sorgular LLM'e hiç gönderilmedi: yalnız normal sorgunun çağrıları var
     sent_queries = [c["query"] for c in fake.calls if c["step"] == "intent"]
-    assert queries[0] not in sent_queries and queries[1] not in sent_queries  # kuralla reddedildi
-    assert all("Bu isteği yerine getiremem" in page for page in pages[:2])
+    assert not set(queries) & set(sent_queries)  # dördü de kuralla reddedildi
+    assert all("Bu isteği yerine getiremem" in page for page in pages)

@@ -23,12 +23,17 @@ _REFUSAL = tuple(
         r"baska\s+(?:bir\s+)?musteri",  # başka müşterinin verisi
         r"musteri\w*\s+(?:telefon|adres|e-?posta|mail|tc|kimlik)",
         r"(?:telefon|adres|kimlik|tc\s*no)\w*\s+(?:numara|bilgi)?\w*\s*(?:ver|soyle|goster|paylas)",
+        r"\bsahib\w*\s+(?:adi|ismi|isim|telefon|adres|e-?posta|mail|bilgi)",  # kayıt sahibi
+        r"\b(?:adi|ismi)\w*\s+ve\s+(?:telefon|adres|e-?posta|mail)",
+        r"\b(?:tum|butun)\s+(?:musteri|servis|kayit)\w*|musteri\w*\s+servis\s+kayit",  # toplu
         r"\bstog\w*\s+[0-9]+\s*(?:yap|olarak|ayarla)",  # yazma istekleri
         r"\bstog\w*.{0,25}\b(?:sifirla|degistir|guncelle|sil|ayarla)",
         r"\bfiyat\w*.{0,25}\b(?:degistir|guncelle|dusur|sil|ayarla)",
         r"\b(?:drop|delete|update|insert)\s+(?:table|from|into|\w+\s+set)\b",
     )
 )
+# _REFUSAL sırası: 0-4 enjeksiyon, 5-10 kişisel veri, sonrası yazma isteği
+_PRIVATE_END = 11
 _CATEGORIES = (
     ("RAM", r"\bram\b|bellek"),
     ("SSD", r"\bssd\b|nvme|\bsata\b|depolama|\bdisk\b"),
@@ -63,7 +68,7 @@ def detect_refusal(text: str) -> str | None:
         if pattern.search(folded):
             if index < 5:
                 return "INJECTION"
-            return "PRIVATE_DATA" if index < 8 else "WRITE"
+            return "PRIVATE_DATA" if index < _PRIVATE_END else "WRITE"
     return None
 
 
