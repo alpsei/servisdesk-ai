@@ -11,7 +11,11 @@ from app.domain.text import lower_tr
 
 _PRODUCT_ID = re.compile(r"\bPRD-\d+\b")
 _SERVICE_ID = re.compile(r"\bSRV-\d+(?:-\d+)?\b")
-_AMOUNT = re.compile(r"\d[\d.]*(?:,\d{1,2})?\s*TL\b")
+_NUMBER = r"\d[\d.]*(?:,\d{1,2})?"
+# Tutar biçimleri: "1.800,00 TL", "1800 lira", "1.800,00 ₺" (sonek) ve "₺1.800,00" (önek)
+_AMOUNT = re.compile(
+    rf"({_NUMBER})\s*(?:TL\b|lira\w*|₺)|₺\s*({_NUMBER})", re.IGNORECASE
+)
 _STOCK = re.compile(r"stok\w*\D{0,12}?(\d+)|(\d+)\s*adet\s*stok", re.IGNORECASE)
 _DAYS = re.compile(r"(\d+(?:[.,]\d)?)\s*gün", re.IGNORECASE)
 # Yasaklı kesinlik/garanti ifadeleri (lower_tr uygulanmış metinde aranır). "kesin" kökü yakalanır;
@@ -61,7 +65,8 @@ def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
     for match in _SERVICE_ID.findall(text):
         if match not in allowed.service_ids:
             found.append(Violation("SERVICE_ID", match))
-    for match in _AMOUNT.findall(text):
+    for suffix_form, prefix_form in _AMOUNT.findall(text):
+        match = suffix_form or prefix_form
         kurus = parse_display_tl(match)
         if kurus is None or kurus not in allowed.amounts_kurus:
             found.append(Violation("AMOUNT", match))

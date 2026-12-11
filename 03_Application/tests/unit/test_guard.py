@@ -88,3 +88,35 @@ def test_guard_catches_forbidden_phrase_variants(phrase):
 )
 def test_guard_allows_hedged_and_unrelated_uses(text):
     assert kinds(text) == set(), text
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "amount",
+    [
+        "1800 lira",
+        "1.800,00 ₺",
+        "1.800,00 TL",
+        "1800 TL",
+        "₺1.800,00",
+        "₺ 1.800",
+        "1800 Lira",
+        "1.800,00 tl",
+        "1800 ₺",
+    ],
+)
+def test_guard_detects_every_currency_notation_and_rejects_unlisted_amounts(amount):
+    """PR #2 bulgusu 3: TL, lira ve ₺ biçimleri; izinli listede olmayan tutar ihlaldir."""
+    assert kinds(f"PRD-01 ürünü {amount}.") == {"AMOUNT"}, amount  # 180.000 kr izinli değil
+
+
+@pytest.mark.tc("TC-U-24")
+@pytest.mark.req("FR-12", "BR-12")
+@pytest.mark.level("unit")
+@pytest.mark.parametrize(
+    "amount", ["5000 lira", "5.000,00 ₺", "₺5.000,00", "5.000,00 TL", "4.900 ₺", "4900 lira"]
+)
+def test_guard_accepts_listed_amounts_in_every_notation(amount):
+    assert kinds(f"PRD-01 ürünü {amount}.") == set(), amount
