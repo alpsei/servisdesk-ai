@@ -20,6 +20,7 @@
 </form>
 {% if answer %}
 <section class="card stack" aria-live="polite">
+  {% if answer.fell_back %}<div class="notice" role="status">AI kullanılamadı, kural tabanlı sonuç gösteriliyor.</div>{% endif %}
   {% if answer.outcome in ("TIMEOUT", "ERROR", "REFUSED") %}
   <div class="notice notice-error" role="alert">{{ answer.message }}</div>
   <p><a href="/search">Manuel aramaya geç →</a></p>

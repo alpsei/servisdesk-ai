@@ -277,3 +277,24 @@ def test_compare_two_compatible_stocked_products_within_budget_matches_db(app, s
 def _section_h3(page, title):
     head = f"<h3>{title}</h3>"
     return page.split(head, 1)[1].split("</table>", 1)[0] if head in page else ""
+
+
+@pytest.mark.tc("TC-S-08")
+@pytest.mark.req("FR-16", "NFR-05", "NFR-07")
+@pytest.mark.level("system")
+def test_groq_failure_over_web_shows_fallback_note_and_rule_based_result(
+    app, seeded_session, csrf_from
+):
+    from app.ai.providers import FallbackClient, GroqClient, LLMUnavailable
+
+    def down(*_):
+        raise LLMUnavailable("HTTP 429", reason="http_429")
+
+    app.state.llm = FallbackClient(GroqClient("gsk_TEST_ANAHTAR", "m", transport=down))
+    client = seeded_session("TECHNICIAN", 1)
+    page = ask(client, csrf_from)
+    assert page.status_code == 200
+    assert "AI kullanılamadı, kural tabanlı sonuç" in page.text and "PRD-" in page.text
+    assert "gsk_TEST_ANAHTAR" not in page.text
+    # paylaşılan istemci kirlenmez: sonraki istek yine önce Groq'u dener
+    assert app.state.llm.fell_back is False

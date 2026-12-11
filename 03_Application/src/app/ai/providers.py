@@ -1,4 +1,4 @@
-"""LLM sağlayıcıları (ADR-06): `fake`, `rules`, `ollama`, `api`. Config ile seçilir.
+"""LLM sağlayıcıları (ADR-06): `fake`, `rules`, `ollama`, `groq`. Config ile seçilir.
 
 LLM yalnız (1) kısıtlı JSON niyet çıkarır, (2) kodun doğruladığı sonucu açıklar. `explain`
 None dönerse hat şablon açıklamaya düşer. Hiçbir sağlayıcı veritabanına erişemez.
@@ -8,18 +8,26 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import urllib.error
 import urllib.request
+from collections.abc import Callable
 from typing import Any, Protocol
 
 from app.ai.clock import Clock
-from app.ai.intent import INTENT_SCHEMA
+from app.ai.intent import INTENT_SCHEMA, IntentError, parse_intent
 from app.ai.rules import parse_query
 from app.config import Config
 
+logger = logging.getLogger("app.ai")
+
 
 class LLMUnavailable(RuntimeError):
-    """Sağlayıcıya ulaşılamadı veya yapılandırılmadı."""
+    """Sağlayıcıya ulaşılamadı veya yapılandırılmadı. `reason` yalnız kısa bir kod (loglanır)."""
+
+    def __init__(self, message: str, reason: str = "unavailable") -> None:
+        super().__init__(message)
+        self.reason = reason
 
 
 class LLMClient(Protocol):
@@ -132,22 +140,144 @@ class OllamaClient:
         return await self._chat(system, json.dumps(verified, ensure_ascii=False), None)
 
 
-class ApiClient:  # pylint: disable=unused-argument
-    """Harici API iskeleti. Anahtar .env'den gelir (repoya girmez); henüz çağrı uygulanmadı."""
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"  # sabit: anahtar başka adrese gitmez
+GROQ_DEFAULT_MODEL = "llama-3.3-70b-versatile"
+GROQ_CALL_TIMEOUT_S = 20.0  # tek çağrı üst sınırı; iki deneme + yedek toplam bütçeye (55 sn) sığar
+Transport = Callable[[str, dict[str, str], dict[str, Any], float], dict[str, Any]]
 
-    name, is_ai = "api", True
 
-    def __init__(self, url: str, key: str) -> None:
-        self.url, self._key = url, key
+def _urllib_transport(
+    url: str, headers: dict[str, str], body: dict[str, Any], timeout_s: float
+) -> dict[str, Any]:
+    """Gerçek HTTP çağrısı. Hata metnine istek başlığı (anahtar) asla girmez."""
+    request = urllib.request.Request(  # noqa: S310  (şema sabit: https)
+        url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=timeout_s) as response:  # noqa: S310  # nosec B310
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise LLMUnavailable(f"HTTP {exc.code}", reason=f"http_{exc.code}") from None
+    except TimeoutError:
+        raise LLMUnavailable("zaman aşımı", reason="timeout") from None
+    except (urllib.error.URLError, OSError):
+        raise LLMUnavailable("ağ hatası", reason="network") from None
+    except ValueError:
+        raise LLMUnavailable("bozuk yanıt", reason="bad_response") from None
 
-    def __repr__(self) -> str:  # anahtar asla yazdırılmaz
-        return f"ApiClient(url={self.url!r}, key={'set' if self._key else 'unset'})"
+
+class GroqClient:
+    """Groq (OpenAI uyumlu chat completions). Anahtar yalnız ortamdan gelir ve yalnız
+    `Authorization` başlığında kullanılır; log, hata ve repr'e girmez (ADR-06)."""
+
+    name, is_ai = "groq", True
+
+    def __init__(
+        self,
+        key: str,
+        model: str = GROQ_DEFAULT_MODEL,
+        *,
+        transport: Transport = _urllib_transport,
+        timeout_s: float = GROQ_CALL_TIMEOUT_S,
+    ) -> None:
+        self._key, self.model = key, model or GROQ_DEFAULT_MODEL
+        self._transport, self.timeout_s = transport, timeout_s
+
+    def __repr__(self) -> str:
+        return f"GroqClient(model={self.model!r}, key={'set' if self._key else 'unset'})"
+
+    async def _chat(self, system: str, user: str, *, as_json: bool) -> str:
+        if not self._key:
+            raise LLMUnavailable("GROQ_API_KEY tanımlı değil.", reason="no_key")
+        body: dict[str, Any] = {
+            "model": self.model,
+            "temperature": 0,
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        }
+        if as_json:
+            body["response_format"] = {"type": "json_object"}
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {self._key}"}
+        data = await asyncio.to_thread(self._transport, GROQ_URL, headers, body, self.timeout_s)
+        try:
+            return str(data["choices"][0]["message"]["content"])
+        except (KeyError, IndexError, TypeError):
+            raise LLMUnavailable("beklenmeyen yanıt biçimi", reason="bad_response") from None
 
     async def extract_intent(self, query: str, schema: dict[str, Any]) -> Any:
-        raise LLMUnavailable("api sağlayıcısı henüz uygulanmadı veya yapılandırılmadı.")
+        system = (
+            "Kullanıcının donanım isteğinden yalnız şu JSON şemasına uyan TEK bir JSON nesnesi "
+            f"üret: {json.dumps(schema, ensure_ascii=False)} "
+            "Ürün, fiyat veya stok uydurma; bilmediğin alanı null bırak."
+        )
+        return await self._chat(system, query, as_json=True)
+
+    async def explain(self, verified: dict[str, Any], mode: str) -> str | None:  # pylint: disable=unused-argument
+        system = (
+            "Aşağıdaki doğrulanmış sonucu Türkçe, kısa ve yalnız bu verideki kimlik ve "
+            "rakamlarla açıkla. Yeni ürün, fiyat, stok veya sayı ekleme."
+        )
+        return await self._chat(system, json.dumps(verified, ensure_ascii=False), as_json=False)
+
+
+class FallbackClient:
+    """Birincil sağlayıcı (Groq) başarısız olursa istek içinde `rules`a düşer.
+
+    Düşme nedenleri: anahtar yok, 429/5xx, ağ, zaman aşımı, bozuk JSON (tek yeniden denemeden
+    sonra). Yalnız neden kodu loglanır; anahtar, sorgu ve yanıt metni loglanmaz. Durum istek
+    başına tutulur: `scoped()` her istek için yeni bir örnek verir.
+    """
+
+    def __init__(self, primary: LLMClient, fallback: LLMClient | None = None) -> None:
+        self.primary, self.fallback = primary, fallback or RulesClient()
+        self.fell_back = False
+
+    def __repr__(self) -> str:
+        return f"FallbackClient({self.primary!r})"
+
+    @property
+    def name(self) -> str:
+        return f"{self.primary.name}->rules" if self.fell_back else self.primary.name
+
+    @property
+    def is_ai(self) -> bool:
+        return not self.fell_back
+
+    def scoped(self) -> FallbackClient:
+        return FallbackClient(self.primary, self.fallback)
+
+    def _fall(self, reason: str) -> None:
+        self.fell_back = True
+        logger.warning("ai.fallback provider=%s reason=%s", self.primary.name, reason)
+
+    async def extract_intent(self, query: str, schema: dict[str, Any]) -> Any:
+        reason = "bad_json"
+        if not self.fell_back:
+            for _ in range(2):  # bozuk JSON'da tek yeniden deneme (mevcut mantık)
+                try:
+                    raw = await self.primary.extract_intent(query, schema)
+                    parse_intent(raw)
+                    return raw
+                except IntentError:
+                    continue
+                except LLMUnavailable as exc:
+                    reason = exc.reason
+                    break
+                except Exception:  # pylint: disable=broad-exception-caught  # sağlayıcı sınırı
+                    reason = "error"
+                    break
+            self._fall(reason)
+        return await self.fallback.extract_intent(query, schema)
 
     async def explain(self, verified: dict[str, Any], mode: str) -> str | None:
-        raise LLMUnavailable("api sağlayıcısı henüz uygulanmadı veya yapılandırılmadı.")
+        if self.fell_back:
+            return None
+        try:
+            return await self.primary.explain(verified, mode)
+        except LLMUnavailable as exc:
+            self._fall(exc.reason)
+        except Exception:  # pylint: disable=broad-exception-caught  # sağlayıcı sınırı
+            self._fall("error")
+        return None
 
 
 def build_client(config: Config, clock: Clock) -> LLMClient:
@@ -159,8 +289,8 @@ def build_client(config: Config, clock: Clock) -> LLMClient:
             return OllamaClient(
                 config.ollama_url, config.ollama_model, config.ai_total_timeout_s - 5
             )
-        case "api":
-            return ApiClient(config.api_url, config.api_key)
+        case "groq":
+            return FallbackClient(GroqClient(config.groq_api_key, config.groq_model))
         case _:
             return RulesClient()
 

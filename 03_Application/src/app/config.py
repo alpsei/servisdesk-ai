@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 
-LLM_PROVIDERS = ("fake", "rules", "ollama", "api")
+LLM_PROVIDERS = ("fake", "rules", "ollama", "groq")
 AI_ABSOLUTE_LIMIT_S = 60.0  # NFR-07: kullanıcı en geç 60 sn'de bilgilendirilir
 
 
@@ -21,8 +21,8 @@ class Config:  # pylint: disable=too-many-instance-attributes
     ai_total_timeout_s: float = 55.0
     ollama_url: str = "http://127.0.0.1:11434"
     ollama_model: str = ""  # ADR-06 ölçümü bekliyor: model adı seçilmedi
-    api_url: str = ""
-    api_key: str = field(default="", repr=False)  # .env'den; repoya girmez, loga yazılmaz
+    groq_model: str = "llama-3.3-70b-versatile"
+    groq_api_key: str = field(default="", repr=False)  # yalnız ortamdan; repoya/loga/ekrana girmez
 
     @classmethod
     def from_env(cls, require_secret: bool = True) -> Config:
@@ -52,6 +52,6 @@ class Config:  # pylint: disable=too-many-instance-attributes
             ai_total_timeout_s=timeout,
             ollama_url=os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434"),
             ollama_model=os.environ.get("OLLAMA_MODEL", ""),
-            api_url=os.environ.get("LLM_API_URL", ""),
-            api_key=os.environ.get("LLM_API_KEY", ""),
+            groq_model=os.environ.get("GROQ_MODEL", "").strip() or "llama-3.3-70b-versatile",
+            groq_api_key=os.environ.get("GROQ_API_KEY", "").strip(),
         )

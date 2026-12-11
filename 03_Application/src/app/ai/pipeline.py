@@ -57,6 +57,7 @@ class AiAnswer:  # pylint: disable=too-many-instance-attributes
     elapsed_s: float = 0.0
     provider: str = ""
     is_ai: bool = False
+    fell_back: bool = False  # AI sağlayıcısı başarısız oldu; sonuç kural tabanlı
 
 
 # --------------------------------------------------------------------------- denetim kaydı
@@ -455,6 +456,12 @@ async def _guarded(
         return _early("REFUSED", "Bu işlem için yetkiniz yok."), exc
 
 
+def _per_request(client: LLMClient) -> LLMClient:
+    """Yedeğe düşme durumu istek başınadır: paylaşılan örnek bir istekte kirlenmez."""
+    scoped = getattr(client, "scoped", None)
+    return scoped() if scoped is not None else client
+
+
 async def run_ai(
     db: Session,
     write_factory: sessionmaker[Session] | None,
@@ -468,6 +475,7 @@ async def run_ai(
     known_names: tuple[str, ...] = (),
 ) -> AiAnswer:
     limit = min(total_timeout_s, AI_ABSOLUTE_LIMIT_S)
+    client = _per_request(client)
     ctx = _Ctx(db, user, client, clock, limit, clock.now(), device_code)
     redacted = redact((query or "").strip(), known_names)
     cited: list[str] = []
@@ -476,6 +484,7 @@ async def run_ai(
         answer,
         provider=client.name,
         is_ai=client.is_ai,
+        fell_back=bool(getattr(client, "fell_back", False)),
         elapsed_s=min(clock.now() - ctx.start, AI_ABSOLUTE_LIMIT_S),
     )
     _audit(write_factory, user, answer, redacted, cited)

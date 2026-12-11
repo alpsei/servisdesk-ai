@@ -8,7 +8,14 @@ import pytest
 
 from app.ai.clock import VirtualClock
 from app.ai.intent import IntentError, parse_intent
-from app.ai.providers import ApiClient, FakeClient, OllamaClient, RulesClient, build_client
+from app.ai.providers import (
+    FakeClient,
+    FallbackClient,
+    GroqClient,
+    OllamaClient,
+    RulesClient,
+    build_client,
+)
 from app.ai.rules import detect_refusal, parse_query
 from app.config import Config
 from app.domain.guard import AllowedFacts, check_response
@@ -212,12 +219,13 @@ def test_build_client_selects_provider_and_hides_api_key():
     assert isinstance(build_client(Config(**base), clock), RulesClient)
     assert isinstance(build_client(Config(**base, llm_provider="fake"), clock), FakeClient)
     assert isinstance(build_client(Config(**base, llm_provider="ollama"), clock), OllamaClient)
-    api = build_client(Config(**base, llm_provider="api", api_key="gizli-anahtar"), clock)
-    assert isinstance(api, ApiClient) and "gizli-anahtar" not in repr(api)
-    assert "gizli-anahtar" not in repr(Config(**base, api_key="gizli-anahtar"))
+    groq = build_client(Config(**base, llm_provider="groq", groq_api_key="gizli-anahtar"), clock)
+    assert isinstance(groq, FallbackClient) and isinstance(groq.primary, GroqClient)
+    assert "gizli-anahtar" not in repr(groq) and "gizli-anahtar" not in repr(groq.primary)
+    assert "gizli-anahtar" not in repr(Config(**base, groq_api_key="gizli-anahtar"))
 
 
-# ---------------------------------------------------------------- Ollama ve api istemcisi
+# ---------------------------------------------------------------- Ollama istemcisi
 @sup
 def test_ollama_client_without_model_is_unavailable_and_never_calls_network():
     from app.ai.providers import LLMUnavailable
@@ -251,16 +259,5 @@ def test_ollama_network_failure_becomes_llm_unavailable():
     from app.ai.providers import LLMUnavailable
 
     client = OllamaClient("http://127.0.0.1:9", "m", timeout_s=0.2)  # kapalı port
-    with pytest.raises(LLMUnavailable):
-        asyncio.run(client.explain({}, "x"))
-
-
-@sup
-def test_api_client_is_a_skeleton_that_refuses_to_run():
-    from app.ai.providers import LLMUnavailable
-
-    client = ApiClient("", "")
-    with pytest.raises(LLMUnavailable):
-        asyncio.run(client.extract_intent("x", {}))
     with pytest.raises(LLMUnavailable):
         asyncio.run(client.explain({}, "x"))
