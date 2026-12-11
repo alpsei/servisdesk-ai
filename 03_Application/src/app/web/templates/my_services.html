@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Servislerim{% endblock %}
+{% block content %}
+<h1>Servislerim</h1>
+{% set waiting = services|selectattr("status", "equalto", "AWAITING_APPROVAL")|list %}
+{% if waiting %}
+<div class="notice notice-warn" role="status">{{ waiting|length }} teklifiniz onayınızı bekliyor.</div>
+{% endif %}
+{% if services %}
+<table class="table">
+  <thead><tr><th>Takip no</th><th>Cihaz</th><th>Durum</th></tr></thead>
+  <tbody>
+  {% for s in services %}
+  <tr><td><a href="/my/services/{{ s.tracking_no }}">{{ s.tracking_no }}</a></td>
+      <td>{{ s.brand }} {{ s.model }}</td><td>{{ badge(s.status) }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="muted">Henüz servis kaydınız yok. Cihazınızı servise bıraktığınızda burada görünür.</p>
+{% endif %}
+{% endblock %}

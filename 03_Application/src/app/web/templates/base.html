@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Teknik Servis{% endblock %} · Teknik Servis</title>
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
   <link rel="stylesheet" href="/static/app.css">
+  <script src="/static/htmx.min.js" defer></script>
 </head>
 <body{% if user %} data-role="{{ user.role }}"{% endif %}>
   {% if user %}
@@ -27,6 +29,7 @@
   {% endif %}
   <main class="page" id="main">
     {% if flash %}<div class="notice notice-ok" role="status">{{ flash }}</div>{% endif %}
+    {% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
     {% block content %}{% endblock %}
   </main>
 </body>

@@ -1,0 +1,42 @@
+{% macro badge(status) -%}
+<span class="badge badge-{{ status|status_class }}">{{ status|status_label }}</span>
+{%- endmacro %}
+
+{% macro field(id, label, value="", type="text", hint=None, required=True) -%}
+<div class="field">
+  <label for="{{ id }}">{{ label }}{% if required %} <span aria-hidden="true">*</span>{% endif %}</label>
+  <input id="{{ id }}" name="{{ id }}" type="{{ type }}" value="{{ value or '' }}"{% if required %} required aria-required="true"{% endif %}{% if hint %} aria-describedby="{{ id }}-hint"{% endif %}>
+  {% if hint %}<p class="hint" id="{{ id }}-hint">{{ hint }}</p>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro lines_table(lines, empty) -%}
+{% if lines %}
+<table class="table">
+  <thead><tr><th>Ürün</th><th class="num">Adet</th><th class="num">Birim fiyat</th><th class="num">Tutar</th></tr></thead>
+  <tbody>
+  {% for l in lines %}
+  <tr><td>{{ l.code }} · {{ l.name }}</td><td class="num">{{ l.qty }}</td>
+      <td class="num">{{ l.unit_price_kurus|tl }}</td><td class="num">{{ l.total_kurus|tl }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">{{ empty }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro quote_summary(quote, lines) -%}
+<table class="table quote">
+  <thead><tr><th>Ürün</th><th class="num">Adet</th><th class="num">Birim fiyat</th><th class="num">Tutar</th></tr></thead>
+  <tbody>
+  {% for l in lines %}
+  <tr><td>{{ l.code }} · {{ l.name }}</td><td class="num">{{ l.qty }}</td>
+      <td class="num">{{ l.unit_price_kurus|tl }}</td><td class="num">{{ l.total_kurus|tl }}</td></tr>
+  {% endfor %}
+  <tr><td colspan="3">İşçilik</td><td class="num">{{ quote.labor_kurus|tl }}</td></tr>
+  <tr><td colspan="3">Ara toplam</td><td class="num">{{ quote.subtotal_kurus|tl }}</td></tr>
+  <tr><td colspan="3">İndirim %{{ '%g'|format(quote.discount_bp / 100) }}</td>
+      <td class="num">−{{ (quote.subtotal_kurus - quote.final_kurus)|tl }}</td></tr>
+  <tr class="total"><td colspan="3">Ödenecek tutar</td><td class="num">{{ quote.final_kurus|tl }}</td></tr>
+  </tbody>
+</table>
+{%- endmacro %}

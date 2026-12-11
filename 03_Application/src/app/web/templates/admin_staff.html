@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Personel{% endblock %}
+{% block content %}
+<h1>Personel</h1>
+{% if created %}
+<div class="notice notice-warn" role="alert">
+  <strong>{{ created.full_name }} için geçici parola (yalnız şimdi gösterilir):</strong>
+  <p class="secret">{{ created.temp_password }}</p>
+  <p>Hesap: {{ created.email }}. Teknisyen ilk girişte yeni parola belirler.</p>
+</div>
+{% endif %}
+<section class="card stack">
+  <h2>Teknisyen hesabı oluştur</h2>
+  <form method="post" action="/admin/staff" class="grid2" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="field"><label for="full_name">Ad soyad <span aria-hidden="true">*</span></label>
+      <input id="full_name" name="full_name" type="text" value="{{ form.full_name or '' }}" required></div>
+    <div class="field"><label for="email">E-posta <span aria-hidden="true">*</span></label>
+      <input id="email" name="email" type="email" value="{{ form.email or '' }}" required></div>
+    <p><button class="btn btn-primary" type="submit">Hesabı oluştur</button></p>
+  </form>
+</section>
+<section class="card">
+  <h2>Aktif teknisyenler</h2>
+  {% if technicians %}
+  <table class="table"><thead><tr><th>Ad soyad</th><th>E-posta</th></tr></thead><tbody>
+  {% for t in technicians %}<tr><td>{{ t.full_name }}</td><td>{{ t.email }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">Henüz teknisyen hesabı yok. Yukarıdaki formdan ilkini oluşturun.</p>{% endif %}
+</section>
+{% endblock %}

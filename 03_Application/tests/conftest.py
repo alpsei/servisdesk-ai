@@ -24,6 +24,10 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "tc(id): test case kimliği, örn. TC-U-01")
     config.addinivalue_line("markers", "req(*ids): ilgili gereksinim/iş kuralı kimlikleri")
     config.addinivalue_line("markers", "level(name): unit | integration | system | nfr")
+    config.addinivalue_line(
+        "markers",
+        "partial(reason): TC adımlarının yalnız bir kısmı koşar; sonuç Pass değil Partial",
+    )
 
 
 def pytest_collection_modifyitems(items):
@@ -66,12 +70,17 @@ def pytest_runtest_makereport(item, call):
         return
     req = item.get_closest_marker("req")
     level = item.get_closest_marker("level")
+    partial = item.get_closest_marker("partial")
+    result = _outcome(report)
+    if partial is not None and result == "Pass":
+        result = "Partial"  # koşan adımlar geçti ama TC'nin tamamı koşmadı: Pass sayılmaz
     _results.append(
         {
             "tc_id": tc.args[0],
             "req": list(req.args) if req else [],
             "level": level.args[0] if level else None,
-            "outcome": _outcome(report),
+            "outcome": result,
+            "partial_reason": partial.args[0] if partial else None,
             "duration_s": round(report.duration, 4),
             "nodeid": item.nodeid,
         }
@@ -167,3 +176,151 @@ def login(csrf_from):
         )
 
     return do_login
+
+
+# ------------------------------------------------------------------ servis akışı yardımcıları
+class Flow:
+    """Testlerde servis akışını hızlıca kurmak için: gerçek servis fonksiyonlarını çağırır."""
+
+    def __init__(self, app, make_user):
+        self.app = app
+        self.factory = app.state.write_session_factory
+        self._make_user = make_user
+        self.staff = make_user("TECHNICIAN")
+        self.admin = make_user("ADMIN")
+
+    def user_by_email(self, email):
+        from sqlalchemy import select
+
+        from app.models import User
+
+        with self.app.state.session_factory() as db:
+            return db.scalars(select(User).where(User.email == email)).one()
+
+    def product(self, code="PRD-T1", price_kurus=75_000, stock=5, category="RAM"):
+        from app.models import Product
+
+        with self.app.state.session_factory() as db:
+            db.add(
+                Product(
+                    code=code,
+                    brand="Sentetik",
+                    model=code,
+                    category=category,
+                    price_kurus=price_kurus,
+                    stock=stock,
+                    specs=None,
+                    source_url="test",
+                )
+            )
+            db.commit()
+        return code
+
+    def create(self, email=None, fault="Ekran açılmıyor, siyah kalıyor"):
+        from app.services.service_flow import DeviceInfo, NewCustomer, create_request
+
+        email = email or f"{secrets.token_hex(4)}@example.com"
+        result = create_request(
+            self.factory,
+            self.staff,
+            NewCustomer("Test", "Müşteri", "05320000000", email),
+            DeviceInfo("laptop", "Marka", "Model", "SN-001"),
+            fault,
+            "2027-01-15",
+        )
+        return SimpleNamespace(
+            tracking_no=result.tracking_no,
+            email=email,
+            temp_password=result.temp_password,
+            customer=self.user_by_email(email),
+        )
+
+    def activate(self, record):
+        """Müşteriyi parola değişimi yapmış gibi hazırlar; yeni (rastgele) parolayı döner."""
+        from app.models import User
+        from app.security import generate_temp_password, hash_password
+
+        password = generate_temp_password()
+        with self.app.state.session_factory() as db:
+            user = db.get(User, record.customer.id)
+            user.password_hash = hash_password(password)
+            user.must_change_password = False
+            db.commit()
+        return password
+
+    def history_row(self, category, final_kurus, days, status="DELIVERED", device_type="laptop"):
+        """Geçmiş analizi için sentetik tamamlanmış kayıt (ARCH: is_synthetic=true)."""
+        from sqlalchemy import select
+
+        from app.models import ServiceRequest
+
+        record = self.create()
+        with self.app.state.session_factory() as db:
+            row = db.scalars(
+                select(ServiceRequest).where(ServiceRequest.tracking_no == record.tracking_no)
+            ).one()
+            row.fault_category, row.status, row.device_type = category, status, device_type
+            row.final_amount_kurus = final_kurus
+            row.created_at = "2026-01-10T09:00:00+00:00"
+            row.completed_at = f"2026-01-{10 + days:02d}T09:00:00+00:00"
+            row.is_synthetic = True
+            db.commit()
+        return record.tracking_no
+
+    def to_awaiting(self, record, lines=None, labor=50_000, bp=1000):
+        from app.services import service_flow as sf
+
+        sf.start_diagnosis(self.factory, self.staff, record.tracking_no)
+        sf.create_quote(
+            self.factory, self.staff, record.tracking_no, lines or [], labor, bp, submit=True
+        )
+        return record
+
+    def to_approved(self, record, lines=None, labor=50_000, bp=1000):
+        from app.services import service_flow as sf
+
+        self.to_awaiting(record, lines, labor, bp)
+        sf.customer_approve(self.factory, record.customer, record.tracking_no)
+        return record
+
+    def status_of(self, tracking_no):
+        from sqlalchemy import select
+
+        from app.models import ServiceRequest
+
+        with self.app.state.session_factory() as db:
+            return db.scalars(
+                select(ServiceRequest.status).where(ServiceRequest.tracking_no == tracking_no)
+            ).one()
+
+    def counts(self):
+        from sqlalchemy import func, select
+
+        from app import models
+
+        tables = [
+            models.User,
+            models.Customer,
+            models.ServiceRequest,
+            models.StatusHistory,
+            models.Quote,
+            models.QuoteLine,
+            models.ServicePart,
+            models.Payment,
+        ]
+        with self.app.state.session_factory() as db:
+            return {t.__tablename__: db.scalar(select(func.count()).select_from(t)) for t in tables}
+
+
+@pytest.fixture
+def flow(app, make_user):
+    return Flow(app, make_user)
+
+
+@pytest.fixture(autouse=True)
+def _clear_fault_injector():
+    """Her testten sonra hata enjeksiyonu kancasını temizler."""
+    from app.services import hooks
+
+    yield
+    hooks.injector = None
