@@ -23,6 +23,11 @@ _results: list[dict] = []
 def pytest_configure(config):
     config.addinivalue_line("markers", "tc(id): test case kimliği, örn. TC-U-01")
     config.addinivalue_line("markers", "req(*ids): ilgili gereksinim/iş kuralı kimlikleri")
+    config.addinivalue_line(
+        "markers",
+        "supporting(reason): Test_Cases.xlsx'te karşılığı olmayan yardımcı test; TC açılmaz, "
+        "results.json'a yazılmaz",
+    )
     config.addinivalue_line("markers", "level(name): unit | integration | system | nfr")
     config.addinivalue_line(
         "markers",
@@ -32,7 +37,11 @@ def pytest_configure(config):
 
 def pytest_collection_modifyitems(items):
     """TC işaretsiz test: yerelde uyarı, CI'da hata (QA planı: ID'siz test başarısız sayılır)."""
-    missing = [i.nodeid for i in items if i.get_closest_marker("tc") is None]
+    missing = [
+        i.nodeid
+        for i in items
+        if i.get_closest_marker("tc") is None and i.get_closest_marker("supporting") is None
+    ]
     if not missing:
         return
     message = "tc marker'ı olmayan testler: " + ", ".join(missing)
@@ -109,10 +118,32 @@ def config(tmp_path):
     )
 
 
+@pytest.fixture(scope="session")
+def _seed_template(tmp_path_factory):
+    """Seed bir kez çalışır (20 argon2 özeti yavaştır); testler bu veritabanının kopyasını alır.
+    Parolalar yalnız bellekte (SeedResult) tutulur, dosyaya yazılmaz."""
+    from app.db import Base, make_engine, make_write_session_factory
+    from app.services.seed import seed_database
+
+    path = tmp_path_factory.mktemp("seed") / "template.db"
+    engine = make_engine(f"sqlite:///{path}")
+    Base.metadata.create_all(engine)
+    result = seed_database(make_write_session_factory(engine))
+    with engine.connect() as conn:
+        conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+    engine.dispose()
+    return SimpleNamespace(path=path, result=result)
+
+
 @pytest.fixture
-def app(config):
+def app(config, request):
+    import shutil
+
     from app.main import create_app
 
+    if "seeded" in request.fixturenames or "seeded_session" in request.fixturenames:
+        template = request.getfixturevalue("_seed_template")
+        shutil.copy(template.path, config.database_url.removeprefix("sqlite:///"))
     return create_app(config)
 
 
@@ -310,6 +341,38 @@ class Flow:
         ]
         with self.app.state.session_factory() as db:
             return {t.__tablename__: db.scalar(select(func.count()).select_from(t)) for t in tables}
+
+
+class Seeded:
+    """Gerçek seed ile kurulmuş uygulama; hesap parolaları yalnız bellekte (SeedResult)."""
+
+    def __init__(self, app, result):
+        self.app, self.result = app, result
+        self._by_email = {c.email: c for c in result.credentials}
+
+    def credential(self, role, index=1):
+        local = {"ADMIN": "yonetici", "TECHNICIAN": "teknisyen", "CUSTOMER": "musteri"}[role]
+        suffix = f"{index:02d}" if role == "CUSTOMER" else str(index)
+        return self._by_email[f"{local}{suffix}@seed.test"]
+
+
+@pytest.fixture
+def seeded(app, _seed_template):
+    """Seed'li veritabanı (kopya): hesaplar ve parolalar `result.credentials` içindedir."""
+    return Seeded(app, _seed_template.result)
+
+
+@pytest.fixture
+def seeded_session(seeded, new_client, login):
+    """Seed hesabıyla oturum açmış istemci üretir: seeded_session("ADMIN")."""
+
+    def factory(role, index=1):
+        client = new_client()
+        cred = seeded.credential(role, index)
+        assert login(client, cred.email, cred.password).status_code == 303
+        return client
+
+    return factory
 
 
 @pytest.fixture

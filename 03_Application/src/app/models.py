@@ -1,4 +1,4 @@
-"""SQLAlchemy modelleri (şema: 12 tablo).
+"""SQLAlchemy modelleri (şema: 12 tablo + catalog_audit).
 
 Kurallar:
 - Para değerleri tamsayı kuruştur (`*_kurus`); float yoktur.
@@ -266,3 +266,18 @@ class AiAuditLog(Base):
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     model: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[str] = mapped_column(String, default=utc_now_iso)
+
+
+class CatalogAudit(Base):
+    """Fiyat/stok değişiklik denetimi: kim, hangi ürünün hangi alanını, ne zaman, eski → yeni."""
+
+    __tablename__ = "catalog_audit"
+    __table_args__ = (CheckConstraint("field IN ('price_kurus', 'stock')", name="ck_audit_field"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    field: Mapped[str] = mapped_column(String)
+    old_value: Mapped[int] = mapped_column(Integer)
+    new_value: Mapped[int] = mapped_column(Integer)
+    at: Mapped[str] = mapped_column(String, default=utc_now_iso)

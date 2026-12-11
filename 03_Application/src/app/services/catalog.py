@@ -1,0 +1,301 @@
+"""Katalog: ürün/cihaz arama, yönetici fiyat-stok güncelleme (denetimli) ve donanım arama.
+
+Donanım arama kural tabanlıdır (`rules` sağlayıcısı): uyumluluk kararı yalnız
+`domain.compat.planner.plan` tarafından verilir; LLM yoktur.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session, sessionmaker
+
+from app.domain.compat.filters import ListingStatus
+from app.domain.compat.planner import CatalogProduct, PlanItem, PlanResult, PlanSummary, plan
+from app.domain.errors import ValidationError
+from app.domain.money import format_tl, tl_to_kurus
+from app.domain.text import lower_tr
+from app.models import CATEGORIES, ROLES, CatalogAudit, DeviceCpuSupport, DeviceModel, Product, User
+from app.services.errors import ForbiddenError, NotFoundError
+from app.services.permissions import require_admin
+from app.services.uow import write_transaction
+
+SEARCH_CATEGORIES = tuple(c for c in CATEGORIES if c != "OTHER")
+MODES = ("add", "replace")
+MAX_STOCK = 1_000_000  # makul üst sınır; yazım hatasını (fazladan sıfır) erken yakalar
+MAX_TL = 10_000_000
+
+STATUS_LABELS = {
+    ListingStatus.LISTED: "Uygun",
+    ListingStatus.INCOMPATIBLE: "Uyumsuz",
+    ListingStatus.UNCERTAIN: "Emin değilim",
+    ListingStatus.EXCLUDED_BUDGET: "Bütçeyi aşıyor",
+    ListingStatus.EXCLUDED_STOCK: "Stok yetersiz",
+    ListingStatus.NO_COMBINATION: "Hedef kapasiteye ulaşmıyor",
+}
+
+
+# ------------------------------------------------------------------ liste ve arama
+def require_signed_in(actor: User) -> None:
+    """Katalog okuma her role açıktır (§8) ama tanımsız rol/oturumsuz kullanıcı okuyamaz."""
+    if actor is None or actor.role not in ROLES:
+        raise ForbiddenError("Bu sayfa için giriş yapmalısınız.")
+
+
+def _fold(text: str) -> str:
+    """Arama için büyük-küçük harf ve noktalı/noktasız ı farkını eler (KINGSTON = Kingston)."""
+    return lower_tr(text).replace("ı", "i")
+
+
+def _matches(query: str, *values: str | None) -> bool:
+    needle = _fold(query.strip())
+    return not needle or any(needle in _fold(v or "") for v in values)
+
+
+def list_products(
+    db: Session, actor: User, query: str = "", category: str = "", in_stock_only: bool = False
+) -> list[Product]:
+    """Etkin ürünler; kod/marka/model/parça no ile (Türkçe büyük-küçük harf duyarsız) arar."""
+    require_signed_in(actor)
+    if category and category not in CATEGORIES:
+        raise ValidationError("Kategori listedeki değerlerden biri olmalı.")
+    stmt = select(Product).where(Product.is_active.is_(True)).order_by(Product.code)
+    if category:
+        stmt = stmt.where(Product.category == category)
+    if in_stock_only:
+        stmt = stmt.where(Product.stock > 0)
+    return [p for p in db.scalars(stmt) if _matches(query, p.code, p.brand, p.model, p.part_number)]
+
+
+def list_devices(db: Session, actor: User, query: str = "") -> list[DeviceModel]:
+    require_signed_in(actor)
+    stmt = select(DeviceModel).order_by(DeviceModel.code)
+    return [d for d in db.scalars(stmt) if _matches(query, d.code, d.brand, d.model, d.model_code)]
+
+
+def get_product(db: Session, code: str) -> Product:
+    product = db.scalars(select(Product).where(Product.code == code)).first()
+    if product is None:
+        raise NotFoundError("Ürün bulunamadı.")
+    return product
+
+
+def recent_audit(
+    db: Session, actor: User, product_id: int | None = None, limit: int = 10
+) -> list[CatalogAudit]:
+    require_admin(actor)
+    stmt = select(CatalogAudit).order_by(CatalogAudit.id.desc()).limit(limit)
+    if product_id is not None:
+        stmt = stmt.where(CatalogAudit.product_id == product_id)
+    return list(db.scalars(stmt))
+
+
+# ------------------------------------------------------------------ yönetici güncellemesi
+def parse_price(text: str) -> int:
+    """TL metnini kuruşa çevirir (float yok; negatif ve 2'den fazla ondalık reddedilir)."""
+    kurus = tl_to_kurus((text or "").strip())
+    if kurus > MAX_TL * 100:
+        raise ValidationError("Fiyat makul sınırın üstünde; lütfen kontrol edin.")
+    return kurus
+
+
+def parse_stock(text: str) -> int:
+    value = (text or "").strip()
+    if not value.isascii() or not value.isdigit():
+        raise ValidationError("Stok negatif olmayan bir tamsayı olmalı.")
+    stock = int(value)
+    if stock > MAX_STOCK:
+        raise ValidationError("Stok makul sınırın üstünde; lütfen kontrol edin.")
+    return stock
+
+
+def update_product(
+    factory: sessionmaker[Session], actor: User, code: str, price_text: str, stock_text: str
+) -> list[CatalogAudit]:
+    """Yalnız yönetici. Fiyat ve stok tek transaction'da değişir; her değişiklik denetlenir.
+
+    Boş bırakılan alan değiştirilmez. Değer aynıysa denetim satırı yazılmaz.
+    """
+    require_admin(actor)
+    new_price = parse_price(price_text) if (price_text or "").strip() else None
+    new_stock = parse_stock(stock_text) if (stock_text or "").strip() else None
+    if new_price is None and new_stock is None:
+        raise ValidationError("Fiyat veya stoktan en az biri girilmeli.")
+    with write_transaction(factory) as db:
+        product = get_product(db, code)
+        entries = []
+        for field, new in (("price_kurus", new_price), ("stock", new_stock)):
+            old = getattr(product, field)
+            if new is None or new == old:
+                continue
+            setattr(product, field, new)
+            entry = CatalogAudit(
+                product_id=product.id, user_id=actor.id, field=field, old_value=old, new_value=new
+            )
+            db.add(entry)
+            entries.append(entry)
+        db.flush()
+        return entries
+
+
+def describe_audit(entry: CatalogAudit) -> str:
+    if entry.field == "price_kurus":
+        return f"fiyat {format_tl(entry.old_value)} → {format_tl(entry.new_value)}"
+    return f"stok {entry.old_value} → {entry.new_value}"
+
+
+# ------------------------------------------------------------------ donanım arama (kurallar)
+@dataclass(frozen=True)
+class SearchRow:
+    item: PlanItem
+    product: Product
+    label: str
+    reasons: tuple[str, ...]
+    notes: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class HardwareSearch:
+    summary: PlanSummary
+    message: str
+    device: DeviceModel | None
+    category: str
+    listed: tuple[SearchRow, ...]
+    uncertain: tuple[SearchRow, ...]
+    excluded: tuple[SearchRow, ...]
+
+
+def device_specs(device: DeviceModel) -> dict[str, Any]:
+    """Motorun okuduğu düz cihaz sözlüğü (specs + device_type)."""
+    return {**(device.specs or {}), "device_type": device.device_type}
+
+
+def _parse_target_gb(text: str) -> int | None:
+    value = (text or "").strip()
+    if not value:
+        return None
+    if not value.isascii() or not value.isdigit() or not 1 <= int(value) <= 4096:
+        raise ValidationError("Hedef GB 1-4096 arasında bir tamsayı olmalı.")
+    return int(value)
+
+
+def _exclusion_reason(item: PlanItem, product: Product, budget: int | None) -> tuple[str, ...]:
+    if item.status is ListingStatus.EXCLUDED_BUDGET and budget is not None:
+        return (
+            f"Toplam {format_tl(item.total_kurus)}, bütçe {format_tl(budget)} sınırını aşıyor.",
+        )
+    if item.status is ListingStatus.EXCLUDED_STOCK:
+        return (f"{item.packs} adet gerekiyor, stokta {product.stock} adet var.",)
+    if item.status is ListingStatus.NO_COMBINATION:
+        return ("Bu ürünle hedef kapasiteye tam olarak ulaşılamıyor (ürünler karıştırılmaz).",)
+    return ()
+
+
+def search_hardware(
+    db: Session,
+    actor: User,
+    *,
+    device_code: str,
+    category: str,
+    budget_text: str = "",
+    target_gb_text: str = "",
+    mode: str = "add",
+    in_stock_only: bool = False,
+) -> HardwareSearch:
+    """Cihaz + kategori + bütçe + GB ile uyumlu ürünleri listeler (LLM yok)."""
+    target_gb, budget = _validate_search(category, mode, target_gb_text, budget_text)
+    device = db.scalars(select(DeviceModel).where(DeviceModel.code == device_code)).first()
+    products = {p.code: p for p in list_products(db, actor, category=category)}
+    catalog, support = _engine_inputs(db, device, products)
+    result = plan(
+        category,
+        device_specs(device) if device else None,
+        catalog,
+        target_gb=target_gb,
+        mode=mode,
+        budget_kurus=budget,
+        in_stock_only=in_stock_only,
+        support=support,
+    )
+    return _group_rows(result, products, budget, device, category)
+
+
+def _group_rows(
+    result: PlanResult,
+    products: dict[str, Product],
+    budget: int | None,
+    device: DeviceModel | None,
+    category: str,
+) -> HardwareSearch:
+    rows = [
+        SearchRow(
+            item,
+            products[item.code],
+            STATUS_LABELS[item.status],
+            (
+                *(item.compat.reasons if item.compat else ()),
+                *_exclusion_reason(item, products[item.code], budget),
+            ),
+            item.compat.notes if item.compat else (),
+        )
+        for item in result.items
+    ]
+    return HardwareSearch(
+        result.summary,
+        _summary_message(result.summary, device),
+        device,
+        category,
+        tuple(r for r in rows if r.item.status is ListingStatus.LISTED),
+        tuple(r for r in rows if r.item.status is ListingStatus.UNCERTAIN),
+        tuple(
+            r for r in rows if r.item.status not in (ListingStatus.LISTED, ListingStatus.UNCERTAIN)
+        ),
+    )
+
+
+def _validate_search(
+    category: str, mode: str, target_gb_text: str, budget_text: str
+) -> tuple[int | None, int | None]:
+    """(hedef GB, bütçe kuruş). Geçersiz girdi DomainError ile reddedilir."""
+    if category not in SEARCH_CATEGORIES:
+        raise ValidationError("Kategori RAM, SSD, CPU veya GPU olmalı.")
+    if mode not in MODES:
+        raise ValidationError("Kip 'ekle' veya 'değiştir' olmalı.")
+    target_gb = _parse_target_gb(target_gb_text)
+    if category == "RAM" and target_gb is None:
+        raise ValidationError("RAM araması için hedef GB gerekir.")
+    budget = parse_price(budget_text) if (budget_text or "").strip() else None
+    return target_gb, budget
+
+
+def _engine_inputs(db: Session, device: DeviceModel | None, products: dict[str, Product]):
+    """Motorun okuduğu katalog satırları ve (cihaz için) CPU destek listesi."""
+    catalog = [
+        CatalogProduct(p.id, p.code, p.category, p.price_kurus, p.stock, p.specs or {})
+        for p in products.values()
+    ]
+    support: dict[int, str | None] = {}
+    if device is not None:
+        support = {
+            row.product_id: row.min_bios_version
+            for row in db.scalars(
+                select(DeviceCpuSupport).where(DeviceCpuSupport.device_id == device.id)
+            )
+        }
+    return catalog, support
+
+
+def _summary_message(summary: PlanSummary, device: DeviceModel | None) -> str:
+    if device is None:
+        return "Cihaz modeli bulunamadı; listeden bir cihaz modeli seçin."
+    return {
+        PlanSummary.OK: "Cihazınızla uyumlu ürünler listelendi.",
+        PlanSummary.UNCERTAIN: (
+            "Cihaz veya ürün verisi eksik olduğu için uyumluluğu doğrulayamıyorum; "
+            "emin olmadığım ürünler ayrıca gösterildi."
+        ),
+        PlanSummary.NO_SUITABLE_PRODUCT: "Uygun ürün bulunamadı; elenme nedenleri aşağıda.",
+        PlanSummary.NO_PRODUCT_IN_CATALOG: "Bu kategoride katalogda ürün bulunamadı.",
+    }[summary]

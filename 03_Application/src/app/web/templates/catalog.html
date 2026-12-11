@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Katalog{% endblock %}
+{% block content %}
+<h1>Katalog</h1>
+<form class="filters" method="get" action="/catalog">
+  <div class="field"><label for="q">Kod, marka, model veya parça no</label>
+    <input id="q" name="q" type="text" value="{{ q }}"></div>
+  <div class="field"><label for="category">Kategori</label>
+    <select id="category" name="category">
+      <option value="">Tümü</option>
+      {% for c in categories %}<option value="{{ c }}"{% if c == category %} selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label><input type="checkbox" name="in_stock" value="1"{% if in_stock %} checked{% endif %}> Yalnız stokta olanlar</label></div>
+  <button class="btn btn-secondary" type="submit">Ara</button>
+</form>
+
+<h2>Ürünler ({{ products|length }})</h2>
+{% if products %}
+<table class="table">
+  <thead><tr><th>Kod</th><th>Ürün</th><th>Kategori</th><th class="num">Fiyat</th><th class="num">Stok</th>{% if user.role == "ADMIN" %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for p in products %}
+  <tr><td>{{ p.code }}</td><td>{{ p.brand }} {{ p.model }}</td><td>{{ p.category }}</td>
+      <td class="num">{{ p.price_kurus|tl }}</td><td class="num">{{ p.stock }}</td>
+      {% if user.role == "ADMIN" %}<td><a href="/catalog/products/{{ p.code }}">Fiyat/stok</a></td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">Bu filtreyle ürün bulunamadı.</p>{% endif %}
+
+<h2>Cihaz modelleri ({{ devices|length }})</h2>
+{% if devices %}
+<table class="table">
+  <thead><tr><th>Kod</th><th>Cihaz</th><th>Tür</th></tr></thead>
+  <tbody>
+  {% for d in devices %}
+  <tr><td>{{ d.code }}</td><td>{{ d.brand }} {{ d.model }}</td><td>{{ "Dizüstü" if d.device_type == "laptop" else "Masaüstü" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">Bu filtreyle cihaz bulunamadı.</p>{% endif %}
+<p><a href="/search">Cihazıma uyumlu donanım ara →</a></p>
+{% endblock %}

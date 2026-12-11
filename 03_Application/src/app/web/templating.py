@@ -22,12 +22,18 @@ STAFF_NAV = [
     ("Panel", "/dashboard"),
     ("Yeni servis kaydı", "/services/new"),
     ("Servisler", "/services"),
+    ("Katalog", "/catalog"),
+    ("Donanım arama", "/search"),
     ("Geçmiş analizi", "/history-analysis"),
 ]
 NAV = {
     "ADMIN": [*STAFF_NAV, ("Personel", "/admin/staff"), ("İstatistikler", "/admin/stats")],
     "TECHNICIAN": STAFF_NAV,
-    "CUSTOMER": [("Servislerim", "/my/services")],
+    "CUSTOMER": [
+        ("Servislerim", "/my/services"),
+        ("Katalog", "/catalog"),
+        ("Donanım arama", "/search"),
+    ],
 }
 
 # Durum etiketi ve rozet sınıfı (DESIGN_SYSTEM §4): renk tek başına anlam taşımaz, metin vardır.

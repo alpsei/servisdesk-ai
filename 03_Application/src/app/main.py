@@ -14,7 +14,7 @@ from app.config import Config
 from app.db import Base, make_engine, make_session_factory, make_write_session_factory
 from app.security import RedirectTo
 from app.services.errors import ForbiddenError, NotFoundError
-from app.web import admin_routes, auth, pages, service_routes
+from app.web import admin_routes, auth, catalog_routes, pages, service_routes
 from app.web.templating import BASE_DIR, render
 
 ERROR_TEXTS = {
@@ -63,6 +63,7 @@ def create_app(config: Config | None = None) -> FastAPI:
     app.include_router(pages.router)
     app.include_router(service_routes.router)
     app.include_router(admin_routes.router)
+    app.include_router(catalog_routes.router)
 
     @app.exception_handler(RedirectTo)
     async def handle_redirect(_request: Request, exc: RedirectTo):

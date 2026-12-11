@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ product.code }} · Fiyat ve stok{% endblock %}
+{% block content %}
+<h1>{{ product.code }} · {{ product.brand }} {{ product.model }}</h1>
+<dl class="facts">
+  <dt>Kategori</dt><dd>{{ product.category }}</dd>
+  <dt>Güncel fiyat</dt><dd>{{ product.price_kurus|tl }}</dd>
+  <dt>Güncel stok</dt><dd>{{ product.stock }}</dd>
+</dl>
+<form class="card stack" method="post" action="/catalog/products/{{ product.code }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="field"><label for="price">Yeni fiyat (TL)</label>
+    <input id="price" name="price" type="text" inputmode="decimal" value="{{ form.price or '' }}">
+    <p class="hint">Örn. 1250 veya 1250,50. Boş bırakırsanız fiyat değişmez.</p></div>
+  <div class="field"><label for="stock">Yeni stok (adet)</label>
+    <input id="stock" name="stock" type="text" inputmode="numeric" value="{{ form.stock or '' }}">
+    <p class="hint">Boş bırakırsanız stok değişmez.</p></div>
+  <button class="btn btn-primary" type="submit">Kaydet</button>
+</form>
+<h2>Son değişiklikler</h2>
+{% if audit %}
+<table class="table">
+  <thead><tr><th>Zaman</th><th>Kullanıcı no</th><th>Değişiklik</th></tr></thead>
+  <tbody>{% for e in audit %}<tr><td>{{ e.at }}</td><td>{{ e.user_id }}</td><td>{{ describe(e) }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="muted">Henüz değişiklik yok.</p>{% endif %}
+<p><a href="/catalog">← Kataloğa dön</a></p>
+{% endblock %}
