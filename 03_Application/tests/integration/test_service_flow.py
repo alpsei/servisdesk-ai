@@ -66,6 +66,7 @@ def test_request_creation_is_one_transaction_and_failures_leave_nothing(flow):
 @pytest.mark.tc("TC-I-03")
 @pytest.mark.req("FR-06", "FR-07")
 @pytest.mark.level("integration")
+@pytest.mark.partial("Ret adımı (müşteri teklifi reddeder) ADR-10 teyidi bekliyor; koşmadı")
 def test_quote_then_customer_approval_persists_amount_and_enforces_ownership(flow):
     code = flow.product("PRD-T1", price_kurus=75_000)
     record = flow.create()
