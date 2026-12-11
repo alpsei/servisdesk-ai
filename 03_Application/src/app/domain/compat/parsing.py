@@ -85,25 +85,32 @@ def _normalize_connector(name: str) -> str | None:
     return key if _PIN_NAME.fullmatch(key) else None
 
 
+def _connector_pairs(value: Any) -> list[tuple[Any, Any]] | None:
+    """(ad, adet) çiftleri; "yok" → boş liste; ayrıştırılamayan/bilinmeyen → None."""
+    if is_unknown(value):
+        return None
+    if isinstance(value, dict):
+        return list(value.items())
+    if not isinstance(value, str):
+        return None
+    if value.strip().lower() == "yok":
+        return []
+    pairs = []
+    for token in value.split(";"):
+        match = _CONNECTOR.fullmatch(re.sub(r"\([^)]*\)", "", token).strip())
+        if not match:
+            return None
+        pairs.append((match.group("name"), match.group("count")))
+    return pairs
+
+
 def parse_connectors(value: Any) -> dict[str, int] | None:
     """ "8-pin (6+2) x3;12V-2x6 x1" → {"8-pin": 3, "16-pin": 1}. "yok" → {}.
 
     12V-2x6 / 12VHPWR / 16-pin tek tür sayılır; "(6+2)" atılır; adaptörler dikkate alınmaz.
     """
-    if is_unknown(value):
-        return None
-    if isinstance(value, dict):
-        pairs = list(value.items())
-    elif isinstance(value, str) and value.strip().lower() == "yok":
-        return {}
-    elif isinstance(value, str):
-        pairs = []
-        for token in value.split(";"):
-            match = _CONNECTOR.fullmatch(re.sub(r"\([^)]*\)", "", token).strip())
-            if not match:
-                return None
-            pairs.append((match.group("name"), match.group("count")))
-    else:
+    pairs = _connector_pairs(value)
+    if pairs is None:
         return None
     result: dict[str, int] = {}
     for name, count in pairs:

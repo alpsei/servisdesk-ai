@@ -110,17 +110,28 @@ def check_transition(current: Status | str, target: Status | str, ctx: Transitio
     if target == S.RETURNED_UNREPAIRED:
         _check_return(pair, is_staff, ctx)
     elif pair == (S.AWAITING_APPROVAL, S.APPROVED):
-        if ctx.actor_role != "CUSTOMER" or not ctx.customer_owns_current_quote:
-            raise TransitionError(
-                "Teklifi yalnız müşterinin kendisi, güncel teklifi için onaylayabilir."
-            )
-    elif not is_staff:
+        _check_customer_approval(ctx)
+    else:
+        _check_staff_transition(pair, is_staff, ctx)
+    return target
+
+
+def _check_customer_approval(ctx: TransitionContext) -> None:
+    if ctx.actor_role != "CUSTOMER" or not ctx.customer_owns_current_quote:
+        raise TransitionError(
+            "Teklifi yalnız müşterinin kendisi, güncel teklifi için onaylayabilir."
+        )
+
+
+def _check_staff_transition(
+    pair: tuple[Status, Status], is_staff: bool, ctx: TransitionContext
+) -> None:
+    if not is_staff:
         raise TransitionError("Bu işlem için yetkili personel gerekir.")
-    elif pair == (S.DIAGNOSING, S.AWAITING_APPROVAL) and not ctx.has_valid_quote:
+    if pair == (S.DIAGNOSING, S.AWAITING_APPROVAL) and not ctx.has_valid_quote:
         raise TransitionError("Müşteri onayına göndermek için geçerli bir teklif kaydedilmeli.")
-    elif pair == (S.READY, S.DELIVERED):
+    if pair == (S.READY, S.DELIVERED):
         if ctx.final_amount_kurus is None:
             raise TransitionError("Nihai tutar kayıtlı değil; teslim edilemez (BR-06).")
         if (ctx.paid_kurus or 0) < ctx.final_amount_kurus:
             raise TransitionError("Ödeme tamamlanmadan teslim edilemez (BR-06).")
-    return target

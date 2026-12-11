@@ -25,18 +25,29 @@ def tl_to_kurus(value: str | int | Decimal) -> int:
     if isinstance(value, (bool, float)):
         raise MoneyError("Tutar float olarak verilemez; metin veya tamsayı kullanın.")
     if isinstance(value, int):
-        if value < 0:
-            raise MoneyError("Tutar negatif olamaz.")
-        return value * 100
+        return _int_to_kurus(value)
     if isinstance(value, Decimal):
-        if not value.is_finite() or value < 0:
-            raise MoneyError("Tutar geçerli ve negatif olmayan bir sayı olmalı.")
-        if value.as_tuple().exponent < -2:
-            raise MoneyError("Tutar en fazla 2 ondalık basamak içerebilir.")
-        return int(value * 100)
+        return _decimal_to_kurus(value)
     if not isinstance(value, str):
         raise MoneyError("Tutar metin, tamsayı veya Decimal olmalı.")
+    return _text_to_kurus(value)
 
+
+def _int_to_kurus(value: int) -> int:
+    if value < 0:
+        raise MoneyError("Tutar negatif olamaz.")
+    return value * 100
+
+
+def _decimal_to_kurus(value: Decimal) -> int:
+    if not value.is_finite() or value < 0:
+        raise MoneyError("Tutar geçerli ve negatif olmayan bir sayı olmalı.")
+    if value.as_tuple().exponent < -2:
+        raise MoneyError("Tutar en fazla 2 ondalık basamak içerebilir.")
+    return int(value * 100)
+
+
+def _text_to_kurus(value: str) -> int:
     text = value.strip()
     if text.startswith("-"):
         raise MoneyError("Tutar negatif olamaz.")

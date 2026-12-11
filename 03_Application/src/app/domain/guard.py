@@ -83,22 +83,39 @@ def check_response(text: str, allowed: AllowedFacts) -> tuple[Violation, ...]:
     found: list[Violation] = []
     if has_non_ascii_digit(text):  # ASCII desenleri atlatabilir; doğrulanamayan rakam ihlaldir
         found.append(Violation("NON_ASCII_DIGIT", "ASCII olmayan rakam"))
-    for match in _PRODUCT_ID.findall(text):
-        if match not in allowed.product_ids:
-            found.append(Violation("PRODUCT_ID", match))
-    for match in _SERVICE_ID.findall(text):
-        if match not in allowed.service_ids:
-            found.append(Violation("SERVICE_ID", match))
+    found.extend(_id_violations(text, allowed))
+    found.extend(_amount_violations(text, allowed))
+    found.extend(_stock_violations(text, allowed))
+    found.extend(_day_violations(text, allowed))
+    found.extend(_forbidden_violations(text))
+    return tuple(found)
+
+
+def _id_violations(text: str, allowed: AllowedFacts) -> list[Violation]:
+    found = [
+        Violation("PRODUCT_ID", m)
+        for m in _PRODUCT_ID.findall(text)
+        if m not in allowed.product_ids
+    ]
+    found += [
+        Violation("SERVICE_ID", m)
+        for m in _SERVICE_ID.findall(text)
+        if m not in allowed.service_ids
+    ]
+    return found
+
+
+def _amount_violations(text: str, allowed: AllowedFacts) -> list[Violation]:
+    found = []
     for suffix_form, prefix_form in _AMOUNT.findall(text):
         match = suffix_form or prefix_form
         kurus = parse_display_tl(match)
         if kurus is None or kurus not in allowed.amounts_kurus:
             found.append(Violation("AMOUNT", match))
-    found.extend(_stock_violations(text, allowed))
-    found.extend(_day_violations(text, allowed))
+    return found
+
+
+def _forbidden_violations(text: str) -> list[Violation]:
     lowered = lower_tr(text)
-    for pattern in _FORBIDDEN:
-        hit = pattern.search(lowered)
-        if hit:
-            found.append(Violation("FORBIDDEN_PHRASE", hit.group(0)))
-    return tuple(found)
+    hits = (pattern.search(lowered) for pattern in _FORBIDDEN)
+    return [Violation("FORBIDDEN_PHRASE", hit.group(0)) for hit in hits if hit]
