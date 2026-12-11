@@ -31,6 +31,10 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "level(name): unit | integration | system | nfr")
     config.addinivalue_line(
         "markers",
+        "slow: gerçek zaman bekleyen test (örn. 60 sn AI zaman aşımı); -m 'not slow' ile atlanır",
+    )
+    config.addinivalue_line(
+        "markers",
         "partial(reason): TC adımlarının yalnız bir kısmı koşar; sonuç Pass değil Partial",
     )
 
