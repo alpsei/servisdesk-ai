@@ -13,7 +13,7 @@ from app import models as _models  # noqa: F401  # pylint: disable=unused-import
 from app.ai.clock import RealClock
 from app.ai.providers import build_client
 from app.config import Config
-from app.db import Base, make_engine, make_session_factory, make_write_session_factory
+from app.db import ensure_schema, make_engine, make_session_factory, make_write_session_factory
 from app.security import RedirectTo
 from app.services.errors import ForbiddenError, NotFoundError
 from app.web import admin_routes, ai_routes, auth, catalog_routes, pages, service_routes
@@ -36,7 +36,7 @@ SECURITY_HEADERS = {
 def create_app(config: Config | None = None) -> FastAPI:
     config = config or Config.from_env()
     engine = make_engine(config.database_url)
-    Base.metadata.create_all(engine)
+    ensure_schema(engine)
 
     app = FastAPI(title="Teknik Servis", docs_url=None, redoc_url=None, openapi_url=None)
     app.state.config = config

@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 
 from app.config import Config
 from app.db import (
-    Base,
+    ensure_schema,
     make_engine,
     make_session_factory,
     make_write_session_factory,
@@ -34,7 +34,7 @@ def create_user(args: argparse.Namespace, out: TextIO) -> int:
 
     config = Config.from_env(require_secret=False)
     engine = make_engine(config.database_url)
-    Base.metadata.create_all(engine)
+    ensure_schema(engine)
     with make_session_factory(engine)() as db:
         if db.scalars(select(User).where(func.lower(User.email) == email)).first():
             print(f"Hata: {email} adresiyle kayıtlı bir hesap var.", file=out)
@@ -64,7 +64,7 @@ def seed(out: TextIO) -> int:
     """
     config = Config.from_env(require_secret=False)
     engine = make_engine(config.database_url)
-    Base.metadata.create_all(engine)
+    ensure_schema(engine)
     result = seed_database(make_write_session_factory(engine))
     print(
         f"Katalog: +{result.devices_added} cihaz, +{result.products_added} ürün, "

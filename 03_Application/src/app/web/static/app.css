@@ -66,6 +66,9 @@ input:focus-visible { border-color: var(--c-primary); }
 .btn-primary:hover { background: var(--c-primary-dark); color: #fff; }
 .btn-secondary { background: var(--c-surface); color: var(--c-text); border-color: var(--c-border); }
 .btn-secondary:hover { border-color: var(--c-primary); color: var(--c-primary-dark); }
+.btn-link { background: none; border: 0; padding: 0 var(--s2); color: var(--c-primary-dark); text-decoration: underline; cursor: pointer; font: inherit; }
+form.inline { display: inline; }
+.actions { display: flex; gap: var(--s3); margin-bottom: var(--s4); }
 
 .notice { padding: var(--s3) var(--s4); border-radius: var(--radius); margin-bottom: var(--s4); border: 1px solid; }
 .notice ul { margin: 0; padding-left: var(--s5); }

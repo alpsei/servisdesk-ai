@@ -6,6 +6,8 @@ Donanım arama kural tabanlıdır (`rules` sağlayıcısı): uyumluluk kararı y
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -18,7 +20,17 @@ from app.domain.compat.planner import CatalogProduct, PlanItem, PlanResult, Plan
 from app.domain.errors import ValidationError
 from app.domain.money import format_tl, tl_to_kurus
 from app.domain.text import fold_tr
-from app.models import CATEGORIES, ROLES, CatalogAudit, DeviceCpuSupport, DeviceModel, Product, User
+from app.models import (
+    CATEGORIES,
+    DEVICE_TYPES,
+    ROLES,
+    CatalogAudit,
+    CatalogEvent,
+    DeviceCpuSupport,
+    DeviceModel,
+    Product,
+    User,
+)
 from app.services.errors import ForbiddenError, NotFoundError
 from app.services.permissions import require_admin
 from app.services.uow import write_transaction
@@ -72,7 +84,7 @@ def list_products(
 
 def list_devices(db: Session, actor: User, query: str = "") -> list[DeviceModel]:
     require_signed_in(actor)
-    stmt = select(DeviceModel).order_by(DeviceModel.code)
+    stmt = select(DeviceModel).where(DeviceModel.is_active.is_(True)).order_by(DeviceModel.code)
     return [d for d in db.scalars(stmt) if _matches(query, d.code, d.brand, d.model, d.model_code)]
 
 
@@ -207,7 +219,7 @@ def search_hardware(
 ) -> HardwareSearch:
     """Cihaz + kategori + bütçe + GB ile uyumlu ürünleri listeler (LLM yok)."""
     target_gb, budget = _validate_search(category, mode, target_gb_text, budget_text)
-    device = db.scalars(select(DeviceModel).where(DeviceModel.code == device_code)).first()
+    device = get_device(db, device_code)
     products = {p.code: p for p in list_products(db, actor, category=category)}
     catalog, support = _engine_inputs(db, device, products)
     result = plan(
@@ -304,7 +316,9 @@ def _summary_message(summary: PlanSummary, device: DeviceModel | None) -> str:
 
 # ------------------------------------------------------------------ cihaz çözümleme, karşılaştırma
 def get_device(db: Session, code: str) -> DeviceModel | None:
-    return db.scalars(select(DeviceModel).where(DeviceModel.code == code)).first()
+    return db.scalars(
+        select(DeviceModel).where(DeviceModel.code == code, DeviceModel.is_active.is_(True))
+    ).first()
 
 
 def resolve_device(db: Session, text: str | None) -> DeviceModel | None:
@@ -313,7 +327,7 @@ def resolve_device(db: Session, text: str | None) -> DeviceModel | None:
     if len(needle) < 3:
         return None
     hits = []
-    for device in db.scalars(select(DeviceModel).order_by(DeviceModel.code)):
+    for device in list_devices_all_active(db):
         keys = [_fold(device.code), _fold(device.model_code or ""), _fold(device.model)]
         if needle in keys[:2] or (keys[2] and (keys[2] in needle or needle in keys[2])):
             hits.append(device)
@@ -364,7 +378,7 @@ def compare_products(db: Session, actor: User, *, device_code: str, codes: list[
     if len({p.category for p in present}) != 1:
         raise ValidationError("Yalnız aynı kategorideki ürünler karşılaştırılır.")
     category = present[0].category
-    device = db.scalars(select(DeviceModel).where(DeviceModel.code == device_code)).first()
+    device = get_device(db, device_code)
     _, support = _engine_inputs(db, device, {p.code: p for p in present})
     rows = []
     for product in present:
@@ -385,3 +399,183 @@ def compare_products(db: Session, actor: User, *, device_code: str, codes: list[
             )
         )
     return Comparison(device, category, tuple(rows), missing, _spec_diff(present))
+
+
+def list_devices_all_active(db: Session) -> list[DeviceModel]:
+    return list(
+        db.scalars(
+            select(DeviceModel).where(DeviceModel.is_active.is_(True)).order_by(DeviceModel.code)
+        )
+    )
+
+
+# ------------------------------------------------------- yönetici: oluşturma / pasife alma
+SPEC_KEY = re.compile(r"[a-z][a-z0-9_]{0,39}")
+MAX_SPEC_LINES = 60
+DEFAULT_SOURCE = "Yönetici girişi"
+CODE_NUMBER = re.compile(r"[0-9]+")
+
+
+def _json_value(value: str, key: str) -> Any:
+    """Liste/nesne değerleri (örn. ram_speeds_mts=[3200], storage_slots=[{...}]) JSON olarak okunur.
+
+    Float yok (para dışında da kesinlik kaybı istemiyoruz); yalnız metin, tamsayı, true/false/null.
+    """
+
+    def reject_float(_: str) -> Any:
+        raise ValueError("float")
+
+    try:
+        parsed = json.loads(value, parse_float=reject_float)
+    except (ValueError, RecursionError) as exc:
+        raise ValidationError(
+            f"{key}: geçerli bir JSON liste/nesne olmalı (ondalık sayı yok)."
+        ) from exc
+    return parsed
+
+
+def parse_specs(text: str) -> dict[str, Any]:
+    """`anahtar=değer` satırları -> teknik alan sözlüğü (ADR-23).
+
+    Boş değer ve `NULL` = bilinmiyor (None; motor BELİRSİZ der, tahmin yok). `yok` = bilinen
+    yokluk (olduğu gibi). Tamsayı ve true/false çevrilir; diğerleri metin kalır. Float yok.
+    """
+    specs: dict[str, Any] = {}
+    lines = [line.strip() for line in (text or "").splitlines() if line.strip()]
+    if len(lines) > MAX_SPEC_LINES:
+        raise ValidationError(f"En fazla {MAX_SPEC_LINES} teknik alan girilebilir.")
+    for line in lines:
+        key, sep, value = line.partition("=")
+        key, value = key.strip(), value.strip()
+        if not sep or not SPEC_KEY.fullmatch(key):
+            raise ValidationError(
+                "Teknik alan 'anahtar=değer' biçiminde olmalı; anahtar küçük harf, rakam ve _ "
+                f"içerir: {line[:40]}"
+            )
+        if key in specs:
+            raise ValidationError(f"Teknik alan tekrar ediyor: {key}")
+        if value == "" or value.upper() == "NULL":
+            specs[key] = None
+        elif value[0] in "[{":
+            specs[key] = _json_value(value, key)
+        elif value.isascii() and value.isdigit():
+            specs[key] = int(value)
+        elif value.lower() in ("true", "false"):
+            specs[key] = value.lower() == "true"
+        else:
+            specs[key] = value[:200]
+    return specs
+
+
+def _required_text(value: str, label: str, limit: int = 120) -> str:
+    text = (value or "").strip()
+    if not text or len(text) > limit:
+        raise ValidationError(f"{label} 1-{limit} karakter olmalı.")
+    return text
+
+
+def _next_code(db: Session, prefix: str, model: type[Product] | type[DeviceModel]) -> str:
+    highest = 0
+    for (code,) in db.execute(select(model.code)):
+        tail = code.removeprefix(f"{prefix}-")
+        if code.startswith(f"{prefix}-") and CODE_NUMBER.fullmatch(tail):
+            highest = max(highest, int(tail))
+    return f"{prefix}-{highest + 1:02d}"
+
+
+def create_product(factory: sessionmaker[Session], actor: User, form: dict[str, str]) -> str:
+    """Yalnız yönetici. Yeni ürün: kod otomatik (PRD-NN), fiyat kuruş, stok tamsayı; denetlenir."""
+    require_admin(actor)
+    category = (form.get("category") or "").strip()
+    if category not in CATEGORIES:
+        raise ValidationError("Kategori listedeki değerlerden biri olmalı.")
+    fields = {
+        "brand": _required_text(form.get("brand", ""), "Marka"),
+        "model": _required_text(form.get("model", ""), "Model"),
+        "part_number": (form.get("part_number") or "").strip()[:80] or None,
+        "category": category,
+        "price_kurus": parse_price(form.get("price", "")),
+        "stock": parse_stock(form.get("stock", "")),
+        "specs": parse_specs(form.get("specs", "")),
+        "source_url": (form.get("source_url") or "").strip()[:300] or DEFAULT_SOURCE,
+    }
+    with write_transaction(factory) as db:
+        code = _next_code(db, "PRD", Product)
+        db.add(Product(code=code, **fields))
+        db.add(
+            CatalogEvent(
+                user_id=actor.id, entity="PRODUCT", code=code, action="CREATE", detail=fields
+            )
+        )
+        return code
+
+
+def create_device(factory: sessionmaker[Session], actor: User, form: dict[str, str]) -> str:
+    """Yalnız yönetici. Yeni cihaz modeli; boş teknik alan = bilinmiyor (BELİRSİZ kalır)."""
+    require_admin(actor)
+    device_type = (form.get("device_type") or "").strip()
+    if device_type not in DEVICE_TYPES:
+        raise ValidationError("Cihaz türü listedeki değerlerden biri olmalı.")
+    fields = {
+        "device_type": device_type,
+        "brand": _required_text(form.get("brand", ""), "Marka"),
+        "model": _required_text(form.get("model", ""), "Model"),
+        "model_code": (form.get("model_code") or "").strip()[:80] or None,
+        "specs": parse_specs(form.get("specs", "")),
+        "source_url": (form.get("source_url") or "").strip()[:300] or DEFAULT_SOURCE,
+    }
+    with write_transaction(factory) as db:
+        code = _next_code(db, "DEV", DeviceModel)
+        db.add(DeviceModel(code=code, **fields))
+        db.add(
+            CatalogEvent(
+                user_id=actor.id, entity="DEVICE", code=code, action="CREATE", detail=fields
+            )
+        )
+        return code
+
+
+def set_active(
+    factory: sessionmaker[Session], actor: User, entity: str, code: str, active: bool
+) -> bool:
+    """Yalnız yönetici. Pasife alma/yeniden etkinleştirme; satır silinmez, geçmiş bozulmaz.
+
+    Değişiklik olduysa True. Pasif ürün/cihaz listelerde, aramada ve yeni tekliflerde yoktur;
+    eski servis kayıtları ve teklifler ona bağlı kalmaya devam eder.
+    """
+    require_admin(actor)
+    if entity not in ("PRODUCT", "DEVICE"):
+        raise ValidationError("Geçersiz kayıt türü.")
+    model = Product if entity == "PRODUCT" else DeviceModel
+    with write_transaction(factory) as db:
+        row = db.scalars(select(model).where(model.code == code)).first()
+        if row is None:
+            raise NotFoundError("Kayıt bulunamadı.")
+        if row.is_active == active:
+            return False
+        row.is_active = active
+        db.add(
+            CatalogEvent(
+                user_id=actor.id,
+                entity=entity,
+                code=code,
+                action="REACTIVATE" if active else "DEACTIVATE",
+            )
+        )
+        return True
+
+
+def list_inactive(db: Session, actor: User) -> tuple[list[Product], list[DeviceModel]]:
+    require_admin(actor)
+    products = db.scalars(
+        select(Product).where(Product.is_active.is_(False)).order_by(Product.code)
+    )
+    devices = db.scalars(
+        select(DeviceModel).where(DeviceModel.is_active.is_(False)).order_by(DeviceModel.code)
+    )
+    return list(products), list(devices)
+
+
+def recent_events(db: Session, actor: User, limit: int = 10) -> list[CatalogEvent]:
+    require_admin(actor)
+    return list(db.scalars(select(CatalogEvent).order_by(CatalogEvent.id.desc()).limit(limit)))

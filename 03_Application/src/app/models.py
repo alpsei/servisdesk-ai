@@ -98,6 +98,8 @@ class DeviceModel(Base):
     crosscheck_url: Mapped[str | None] = mapped_column(String)
     accessed_on: Mapped[str | None] = mapped_column(String)
     notes: Mapped[str | None] = mapped_column(Text)
+    # Pasife alma: fiziksel silme yok; geçmiş kayıtlar bozulmaz (FR-09/FR-10, ADR-30)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
 
 
 class Product(Base):
@@ -266,6 +268,26 @@ class AiAuditLog(Base):
     latency_ms: Mapped[int | None] = mapped_column(Integer)
     model: Mapped[str | None] = mapped_column(String)
     created_at: Mapped[str] = mapped_column(String, default=utc_now_iso)
+
+
+class CatalogEvent(Base):
+    """Katalog oluşturma/pasife alma denetimi (ADR-30). Fiyat/stok değişimi CatalogAudit'tedir."""
+
+    __tablename__ = "catalog_events"
+    __table_args__ = (
+        CheckConstraint("entity IN ('PRODUCT', 'DEVICE')", name="ck_events_entity"),
+        CheckConstraint(
+            "action IN ('CREATE', 'DEACTIVATE', 'REACTIVATE')", name="ck_events_action"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    entity: Mapped[str] = mapped_column(String)
+    code: Mapped[str] = mapped_column(String, index=True)
+    action: Mapped[str] = mapped_column(String)
+    detail: Mapped[dict | None] = mapped_column(JSON)  # oluşturmada girilen alanlar (fiyat kuruş)
+    at: Mapped[str] = mapped_column(String, default=utc_now_iso)
 
 
 class CatalogAudit(Base):

@@ -7,7 +7,7 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
 from app.domain.errors import DomainError
-from app.models import CATEGORIES, User
+from app.models import CATEGORIES, DEVICE_TYPES, User
 from app.security import get_db, require_role, verify_csrf
 from app.services import catalog
 from app.services.permissions import require_admin
@@ -31,10 +31,17 @@ def catalog_page(
         products, error = catalog.list_products(db, user, q, category, bool(in_stock)), None
     except DomainError as exc:
         products, error = [], str(exc)
+    inactive_products, inactive_devices, events = [], [], []
+    if user.role == "ADMIN":
+        inactive_products, inactive_devices = catalog.list_inactive(db, user)
+        events = catalog.recent_events(db, user)
     return render(
         request,
         "catalog.html",
         user=user,
+        inactive_products=inactive_products,
+        inactive_devices=inactive_devices,
+        events=events,
         products=products,
         devices=catalog.list_devices(db, user, q),
         q=q,
@@ -60,6 +67,86 @@ def _product_page(request, db, user, code, *, error=None, status_code=200, form=
         error=error,
         status_code=status_code,
     )
+
+
+NEW_FIELDS = {
+    "product": (
+        "category",
+        "brand",
+        "model",
+        "part_number",
+        "price",
+        "stock",
+        "specs",
+        "source_url",
+    ),
+    "device": ("device_type", "brand", "model", "model_code", "specs", "source_url"),
+}
+
+
+def _new_page(request, user, kind, *, form=None, error=None, status_code=200):
+    return render(
+        request,
+        "catalog_new.html",
+        user=user,
+        kind=kind,
+        form=form or {},
+        error=error,
+        categories=CATEGORIES,
+        device_types=DEVICE_TYPES,
+        status_code=status_code,
+    )
+
+
+@router.get("/catalog/products/new")
+def product_new_page(request: Request, user: User = Depends(admin_only)):
+    return _new_page(request, user, "product")
+
+
+@router.get("/catalog/devices/new")
+def device_new_page(request: Request, user: User = Depends(admin_only)):
+    return _new_page(request, user, "device")
+
+
+async def _create(request: Request, user: User, kind: str):
+    submitted = await request.form()  # yalnız bilinen alanlar okunur; fazlalıklar yok sayılır
+    form = {name: str(submitted.get(name, "")) for name in NEW_FIELDS[kind]}
+    create = catalog.create_product if kind == "product" else catalog.create_device
+    try:
+        code = create(request.app.state.write_session_factory, user, form)
+    except DomainError as exc:
+        return _new_page(request, user, kind, form=form, error=str(exc), status_code=400)
+    request.session["flash"] = f"Oluşturuldu: {code}"
+    return RedirectResponse("/catalog", status_code=303)
+
+
+@router.post("/catalog/products/new", dependencies=[Depends(verify_csrf)])
+async def product_create(request: Request, user: User = Depends(admin_only)):
+    return await _create(request, user, "product")
+
+
+@router.post("/catalog/devices/new", dependencies=[Depends(verify_csrf)])
+async def device_create(request: Request, user: User = Depends(admin_only)):
+    return await _create(request, user, "device")
+
+
+def _toggle(request: Request, user: User, entity: str, code: str, active: str):
+    changed = catalog.set_active(
+        request.app.state.write_session_factory, user, entity, code, active == "1"
+    )
+    verb = "etkinleştirildi" if active == "1" else "pasife alındı"
+    request.session["flash"] = f"{code} {verb}." if changed else "Değişiklik yok."
+    return RedirectResponse("/catalog", status_code=303)
+
+
+@router.post("/catalog/products/{code}/active", dependencies=[Depends(verify_csrf)])
+def product_active(request: Request, code: str, active: str = Form("0"), user=Depends(admin_only)):
+    return _toggle(request, user, "PRODUCT", code, active)
+
+
+@router.post("/catalog/devices/{code}/active", dependencies=[Depends(verify_csrf)])
+def device_active(request: Request, code: str, active: str = Form("0"), user=Depends(admin_only)):
+    return _toggle(request, user, "DEVICE", code, active)
 
 
 @router.get("/catalog/products/{code}")

@@ -27,10 +27,9 @@ def post_update(client, csrf_from, code, price="", stock="", page=None):
     )
 
 
-@pytest.mark.tc("TC-S-07")
 @pytest.mark.req("FR-09", "FR-10")
 @pytest.mark.level("system")
-@pytest.mark.partial(
+@pytest.mark.supporting(
     "yalnız fiyat/stok güncelleme; ürün/cihaz oluşturma, silme ve boş alan → belirsiz adımları yok"
 )
 def test_admin_updates_price_and_stock_with_audit_and_formatted_display(
@@ -50,11 +49,10 @@ def test_admin_updates_price_and_stock_with_audit_and_formatted_display(
     assert "2.600,50 TL" in admin.get("/catalog?q=PRD-01").text
 
 
-@pytest.mark.tc("TC-S-07")
 @pytest.mark.req("FR-09", "NFR-03")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız yetki adımı (fiyat/stok güncelleme reddi)")
 @pytest.mark.parametrize("role,index", [("TECHNICIAN", 1), ("CUSTOMER", 2)])
+@pytest.mark.supporting("yalnız yetki adımı (fiyat/stok güncelleme reddi)")
 def test_non_admin_cannot_open_or_update_stock_and_nothing_changes(
     app, seeded_session, csrf_from, role, index
 ):
@@ -69,10 +67,9 @@ def test_non_admin_cannot_open_or_update_stock_and_nothing_changes(
     assert product_row(app) == before and audit_count(app) == 0
 
 
-@pytest.mark.tc("TC-S-07")
 @pytest.mark.req("FR-09", "NFR-03")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız yetki adımı: oturumsuz erişim")
+@pytest.mark.supporting("yalnız yetki adımı: oturumsuz erişim")
 def test_anonymous_user_is_sent_to_login_and_cannot_update(app, seeded, new_client):
     anon = new_client()
     for path in ("/catalog", "/search", "/catalog/products/PRD-01"):
@@ -82,10 +79,9 @@ def test_anonymous_user_is_sent_to_login_and_cannot_update(app, seeded, new_clie
     assert r.status_code in (303, 403) and product_row(app)[1] != 1
 
 
-@pytest.mark.tc("TC-S-07")
 @pytest.mark.req("FR-09")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız yetki/CSRF adımı")
+@pytest.mark.supporting("yalnız yetki/CSRF adımı")
 def test_update_without_csrf_token_is_rejected(app, seeded_session):
     admin = seeded_session("ADMIN")
     before = product_row(app)
@@ -136,10 +132,9 @@ def test_update_of_unknown_product_is_404_and_valid_field_not_applied_when_other
     assert response.status_code == 400 and product_row(app) == before  # kısmi güncelleme yok
 
 
-@pytest.mark.tc("TC-S-07")
 @pytest.mark.req("FR-09", "NFR-03")
 @pytest.mark.level("system")
-@pytest.mark.partial("yalnız arayüz yetki adımı")
+@pytest.mark.supporting("yalnız arayüz yetki adımı")
 def test_customer_catalog_page_shows_no_management_controls(seeded_session):
     customer = seeded_session("CUSTOMER", 2)
     page = customer.get("/catalog")
