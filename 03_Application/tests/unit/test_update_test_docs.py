@@ -152,7 +152,7 @@ def test_matrix_coverage_summary_and_existing_columns_untouched(files):
     wb = openpyxl.load_workbook(files / "mx.xlsx")
     ws = wb["Gereksinimler"]
     rows = {r[0]: r for r in ws.iter_rows(min_row=2, values_only=True)}
-    assert rows["FR-01"][4:] == ("TC-U-01: Pass", "Tam")
+    assert rows["FR-01"][4:6] == ("TC-U-01: Pass", "Tam")
     assert rows["FR-02"][5] == "Kısmi" and rows["FR-02"][4] == "TC-U-01: Pass, TC-A-01: Partial"
     assert rows["FR-03"][5] == "Kapsanmamış"  # iki TC de koşmadı
     assert rows["FR-04"][5] == "Kısmi"  # koştu ama Fail: Tam değil
@@ -163,6 +163,26 @@ def test_matrix_coverage_summary_and_existing_columns_untouched(files):
     text = " ".join(str(c.value) for row in wb["Sonuç Özeti"].iter_rows() for c in row if c.value)
     assert "FR-03" in text and "Hiç koşmayan" in text  # kapsanmamış gereksinim adıyla listelenir
     assert "Tam (bağlı tüm TC Pass)" in text
+
+
+def test_version_flag_overrides_label_and_writes_version_specific_matrix_columns(files):
+    write_results(files, RESULTS)
+    run_tool(files, "--version", "v1.1")
+    run_tool(files, "--version", "v1.0")  # ikinci sürüm birincinin sütunlarını silmez
+    ws = openpyxl.load_workbook(files / "mx.xlsx")["Gereksinimler"]
+    head = [c.value for c in ws[1]]
+    for col in ("v1.1 sonuç", "v1.1 kapsam", "v1.0 sonuç", "v1.0 kapsam"):
+        assert col in head
+    row = {h: v for h, v in zip(head, [c.value for c in ws[2]], strict=True)}
+    assert row["v1.1 sonuç"] == row["v1.0 sonuç"] == "TC-U-01: Pass"
+    assert row["v1.1 kapsam"] == "Tam"
+    versions = {
+        r[1]
+        for r in openpyxl.load_workbook(files / "tc.xlsx")["Yürütme"].iter_rows(
+            min_row=2, values_only=True
+        )
+    }
+    assert versions == {"v1.0", "v1.1"}  # etiket results.json'daki değil, --version'dır
 
 
 def test_rerun_is_idempotent_replaces_same_version_and_keeps_other_versions(files):
