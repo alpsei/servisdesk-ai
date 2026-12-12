@@ -1,6 +1,6 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\alper\Desktop\servisdesk-ai-raporlar\03_Application\.venv\Scripts\python.exe
-rootdir: C:\Users\alper\Desktop\servisdesk-ai-raporlar\03_Application
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0 -- <repo>\03_Application\.venv\Scripts\python.exe
+rootdir: <repo>\03_Application
 configfile: pyproject.toml
 testpaths: tests
 plugins: anyio-4.16.0, platformdirs-4.14.10, cov-7.1.0
@@ -451,5 +451,5 @@ tests/unit/test_xlsx_to_json.py::test_support_row_with_wrong_socket_or_non_cpu_i
 tests/unit/test_xlsx_to_json.py::test_checked_in_catalog_json_matches_excel PASSED [ 99%]
 tests/unit/test_xlsx_to_json.py::test_catalog_json_contains_no_personal_data PASSED [100%]
 
-- generated xml file: C:\Users\alper\Desktop\servisdesk-ai-raporlar\05_Dynamic_Testing\raw\junit.xml -
+- generated xml file: <repo>\05_Dynamic_Testing\raw\junit.xml -
 ======================= 444 passed in 146.17s (0:02:26) =======================
