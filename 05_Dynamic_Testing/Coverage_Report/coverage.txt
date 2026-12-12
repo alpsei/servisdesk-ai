@@ -1,0 +1,64 @@
+Name                                Stmts   Miss Branch BrPart  Cover   Missing
+-------------------------------------------------------------------------------
+src\app\__init__.py                     0      0      0      0   100%
+src\app\ai\__init__.py                  0      0      0      0   100%
+src\app\ai\clock.py                    33      0      2      0   100%
+src\app\ai\intent.py                   40      0      4      0   100%
+src\app\ai\pipeline.py                255     12     54      3    94%   88-89, 110-116, 120, 289, 324
+src\app\ai\providers.py               217     14     40      3    93%   52, 113, 181, 212-213, 217-222, 332->347, 351, 356-357
+src\app\ai\readonly.py                 12      0      0      0   100%
+src\app\ai\rules.py                    67      0     28      0   100%
+src\app\cli.py                         56      2     10      1    95%   32-33
+src\app\config.py                      30      1      6      1    94%   36
+src\app\db.py                          32      0      2      0   100%
+src\app\domain\__init__.py              0      0      0      0   100%
+src\app\domain\compat\__init__.py       0      0      0      0   100%
+src\app\domain\compat\cpu.py           37      0     18      0   100%
+src\app\domain\compat\engine.py        23      0     12      0   100%
+src\app\domain\compat\filters.py       19      0      4      0   100%
+src\app\domain\compat\gpu.py           56      2     28      2    95%   53, 82
+src\app\domain\compat\parsing.py      102      8     50      4    89%   24, 42-46, 95, 120
+src\app\domain\compat\planner.py       89      0     28      0   100%
+src\app\domain\compat\ram.py           56      2     22      2    95%   39, 66
+src\app\domain\compat\results.py       57      1     16      2    96%   65, 68->exit
+src\app\domain\compat\ssd.py           58      0     30      0   100%
+src\app\domain\errors.py                5      0      0      0   100%
+src\app\domain\faults.py               10      0      4      0   100%
+src\app\domain\guard.py                66      0     12      0   100%
+src\app\domain\history_stats.py        31      0      2      0   100%
+src\app\domain\money.py                60      1     28      1    98%   88
+src\app\domain\payments.py             16      1      8      1    92%   21
+src\app\domain\pii.py                  15      0      2      0   100%
+src\app\domain\pricing.py              37      1     10      1    96%   32
+src\app\domain\reports.py              22      0      6      0   100%
+src\app\domain\state_machine.py        84      2     38      0    98%   65-66
+src\app\domain\stock.py                10      0      4      0   100%
+src\app\domain\text.py                 11      0      0      0   100%
+src\app\domain\tracking.py             21      0      6      0   100%
+src\app\domain\validation.py           17      1      8      1    92%   14
+src\app\main.py                        58      0      2      0   100%
+src\app\models.py                     182      0      0      0   100%
+src\app\security.py                    74      2     14      2    95%   47, 134
+src\app\services\__init__.py            0      0      0      0   100%
+src\app\services\catalog.py           346     13    110      8    95%   57, 103->105, 465, 489-498, 510, 534, 553->551, 620, 625
+src\app\services\clock.py              20      0      4      0   100%
+src\app\services\errors.py              3      0      0      0   100%
+src\app\services\hooks.py               6      0      2      0   100%
+src\app\services\permissions.py        20      0      8      0   100%
+src\app\services\queries.py            83      2     16      1    97%   129, 173
+src\app\services\seed.py              154      2     36      2    98%   227, 274
+src\app\services\service_flow.py      239     12     38      6    93%   146, 157, 191, 194-195, 268-270, 314->316, 327-329, 391
+src\app\services\staff.py              33      1      6      1    95%   53
+src\app\services\stats.py              44      2      6      2    92%   63, 76
+src\app\services\uow.py                13      0      0      0   100%
+src\app\web\__init__.py                 0      0      0      0   100%
+src\app\web\admin_routes.py            36      0      0      0   100%
+src\app\web\ai_routes.py               26      0      0      0   100%
+src\app\web\auth.py                    50      5     12      5    84%   81, 83, 85, 87, 89
+src\app\web\catalog_routes.py          93      2      6      0    98%   32-33
+src\app\web\labels.py                  18      1      6      1    92%   57
+src\app\web\pages.py                   19      1      0      0    95%   19
+src\app\web\service_routes.py         133      0     12      0   100%
+src\app\web\templating.py              26      0      0      0   100%
+-------------------------------------------------------------------------------
+TOTAL                                3320     91    760     50    96%
