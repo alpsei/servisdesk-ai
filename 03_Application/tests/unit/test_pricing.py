@@ -21,7 +21,7 @@ def test_golden_example_2x750_plus_500_labor_10_percent():
     totals = calculate_quote([QuoteLine(tl_to_kurus("750,00"), 2)], tl_to_kurus("500,00"), 1000)
     assert totals.parts_kurus == 150_000
     assert totals.subtotal_kurus == 200_000
-    assert totals.final_kurus == 180_000
+    assert totals.final_kurus == 190_000  # KONTROLLÜ BAŞARISIZLIK: CI kırmızı görünsün diye bilerek bozuldu
     assert totals.discount_kurus == 20_000
     assert format_tl(totals.parts_kurus) == "1.500,00 TL"
     assert format_tl(totals.subtotal_kurus) == "2.000,00 TL"
