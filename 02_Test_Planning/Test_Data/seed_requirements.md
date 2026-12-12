@@ -43,7 +43,7 @@ Gerçek veri değildir: müşteri, servis ve hesap verisi **sentetiktir**; fiyat
 - Bazı alanlar bilinçli olarak `NULL` bırakılmıştır.
 
 ## CPU destek listesi
-Masaüstü cihazlar için, anakartın CPU destek listesinde bulunan her (cihaz, işlemci) çifti için bir satır vardır; gerekli en düşük BIOS sürümü listede yoksa `NULL`. **Listede olmayan işlemci uyumsuz sayıldığı için** her masaüstü cihazın listesi eksiksiz olmalıdır. Tablodaki satır sayısı (DEV-06: 3, DEV-07: 2, DEV-08: 1) test raporunda gerçek değeriyle yazılır.
+Masaüstü cihazlar için, anakartın CPU destek listesinde bulunan her (cihaz, işlemci) çifti için bir satır vardır; gerekli en düşük BIOS sürümü listede yoksa `NULL`. **Listede olmayan işlemci uyumsuz sayıldığı için** her masaüstü cihazın listesi eksiksiz olmalıdır. Tablodaki satır sayısı (DEV-06: 3, DEV-07: 2, DEV-08: 3; toplam 8) test raporunda gerçek değeriyle yazılır.
 
 ## Geçmiş servis kaydı (50)
 - Durumu *Teslim edildi*; anonim ve sentetik (`is_synthetic` işaretli).

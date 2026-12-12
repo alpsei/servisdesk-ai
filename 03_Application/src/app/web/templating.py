@@ -11,6 +11,7 @@ from app.domain.faults import FAULT_CATEGORIES
 from app.domain.money import format_tl
 from app.models import User
 from app.security import csrf_token
+from app.web.labels import field_label, localize
 
 BASE_DIR = Path(__file__).resolve().parent
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
@@ -22,12 +23,20 @@ STAFF_NAV = [
     ("Panel", "/dashboard"),
     ("Yeni servis kaydı", "/services/new"),
     ("Servisler", "/services"),
+    ("Katalog", "/catalog"),
+    ("Donanım arama", "/search"),
+    ("AI arama", "/ai-search"),
     ("Geçmiş analizi", "/history-analysis"),
 ]
 NAV = {
     "ADMIN": [*STAFF_NAV, ("Personel", "/admin/staff"), ("İstatistikler", "/admin/stats")],
     "TECHNICIAN": STAFF_NAV,
-    "CUSTOMER": [("Servislerim", "/my/services")],
+    "CUSTOMER": [
+        ("Servislerim", "/my/services"),
+        ("Katalog", "/catalog"),
+        ("Donanım arama", "/search"),
+        ("AI arama", "/ai-search"),
+    ],
 }
 
 # Durum etiketi ve rozet sınıfı (DESIGN_SYSTEM §4): renk tek başına anlam taşımaz, metin vardır.
@@ -43,6 +52,8 @@ STATUS_LABELS = {
 }
 templates.env.globals["FAULT_CATEGORIES"] = FAULT_CATEGORIES
 templates.env.filters["tl"] = format_tl  # tutarlar ekranda yalnız format_tl ile gösterilir
+templates.env.filters["field_label"] = field_label
+templates.env.filters["localize"] = localize
 templates.env.filters["status_label"] = lambda s: STATUS_LABELS[s][0]
 templates.env.filters["status_class"] = lambda s: STATUS_LABELS[s][1]
 

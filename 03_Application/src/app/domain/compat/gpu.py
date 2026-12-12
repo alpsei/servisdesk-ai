@@ -33,26 +33,37 @@ def check_gpu(device: Mapping[str, Any], product: Mapping[str, Any]) -> CompatRe
     f.require(device, "device", ("pcie_x16_gen",), DEVICE_NUMBERS)
     f.require(product, "product", (), PRODUCT_NUMBERS)
 
-    # G2: PCIe yuvası ("yok" = bilinen değer, çelişki)
-    pcie = device.get("pcie_x16_gen")
-    if not is_unknown(pcie):
-        if norm(pcie) == "yok":
-            f.conflict("GPU_NO_PCIE_SLOT", "Cihazda PCIe x16 yuvası yok.")
-        else:
-            device_gen, card_gen = parse_pcie_gen(pcie), parse_pcie_gen(product.get("gpu_pcie"))
-            if device_gen is None:
-                f.add_missing("device.pcie_x16_gen")
-            elif card_gen and card_gen > device_gen:
-                f.note(f"Kart PCIe {card_gen}, yuva PCIe {device_gen}; hız düşebilir.")
+    _check_pcie_slot(f, device, product)
+    _check_psu(f, device, product)
+    _check_connectors(f, device, product)
+    _check_length(f, device, product)
+    return f.result()
 
-    # G3: güç kaynağı kapasitesi
+
+def _check_pcie_slot(f: Findings, device: Mapping[str, Any], product: Mapping[str, Any]) -> None:
+    """G2: PCIe yuvası ("yok" = bilinen değer, çelişki)."""
+    pcie = device.get("pcie_x16_gen")
+    if is_unknown(pcie):
+        return
+    if norm(pcie) == "yok":
+        f.conflict("GPU_NO_PCIE_SLOT", "Cihazda PCIe x16 yuvası yok.")
+        return
+    device_gen, card_gen = parse_pcie_gen(pcie), parse_pcie_gen(product.get("gpu_pcie"))
+    if device_gen is None:
+        f.add_missing("device.pcie_x16_gen")
+    elif card_gen and card_gen > device_gen:
+        f.note(f"Kart PCIe {card_gen}, yuva PCIe {device_gen}; hız düşebilir.")
+
+
+def _check_psu(f: Findings, device: Mapping[str, Any], product: Mapping[str, Any]) -> None:
+    """G3: güç kaynağı kapasitesi."""
     psu, needed = to_number(device.get("psu_watt")), to_number(product.get("recommended_psu_w"))
     if psu is not None and needed is not None and psu < needed:
         f.conflict("GPU_PSU_TOO_SMALL", f"Güç kaynağı {psu} W; önerilen {needed} W.")
 
-    _check_connectors(f, device, product)
 
-    # G5: kasa uzunluğu (eşit kabul)
+def _check_length(f: Findings, device: Mapping[str, Any], product: Mapping[str, Any]) -> None:
+    """G5: kasa uzunluğu (eşit kabul)."""
     length, case = (
         to_number(product.get("card_length_mm")),
         to_number(device.get("case_max_gpu_length_mm")),
@@ -61,7 +72,6 @@ def check_gpu(device: Mapping[str, Any], product: Mapping[str, Any]) -> CompatRe
         f.conflict("GPU_TOO_LONG", f"Kart {length} mm; kasa en fazla {case} mm alır.")
     if not is_unknown(product.get("slot_width")):
         f.note("Kasa slot genişliği verisi yok; kart kalınlığı doğrulanamadı.")
-    return f.result()
 
 
 def _check_connectors(f: Findings, device: Mapping[str, Any], product: Mapping[str, Any]) -> None:

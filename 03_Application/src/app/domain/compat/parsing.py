@@ -6,10 +6,10 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-_BIOS = re.compile(r"[vV]?(\d+(?:\.\d+)*)")
-_CONNECTOR = re.compile(r"(?P<name>.+?)\s*x\s*(?P<count>\d+)", re.IGNORECASE)
-_PIN_NAME = re.compile(r"\d+-pin")
-_PCIE_GEN = re.compile(r"(?:pcie\s*)?(\d)(?:\.\d)?", re.IGNORECASE)
+_BIOS = re.compile(r"[vV]?([0-9]+(?:\.[0-9]+)*)")
+_CONNECTOR = re.compile(r"(?P<name>.+?)\s*x\s*(?P<count>[0-9]+)", re.IGNORECASE)
+_PIN_NAME = re.compile(r"[0-9]+-pin")
+_PCIE_GEN = re.compile(r"(?:pcie\s*)?([0-9])(?:\.[0-9])?", re.IGNORECASE)
 _SIXTEEN_PIN_ALIASES = {"12v-2x6", "12vhpwr", "16-pin"}
 
 
@@ -51,7 +51,12 @@ def as_list(value: Any) -> list[str] | None:
     """';' ayraçlı metin veya liste → temiz metin listesi; bilinmiyorsa None."""
     if is_unknown(value):
         return None
-    items = value.split(";") if isinstance(value, str) else list(value)
+    if isinstance(value, str):
+        items = value.split(";")
+    elif isinstance(value, (list, tuple, set, frozenset)):
+        items = list(value)
+    else:
+        items = [value]  # tek sayı/değer ("3200") liste gibi okunur; çökme yok
     return [str(item).strip() for item in items if str(item).strip()]
 
 
@@ -80,25 +85,32 @@ def _normalize_connector(name: str) -> str | None:
     return key if _PIN_NAME.fullmatch(key) else None
 
 
+def _connector_pairs(value: Any) -> list[tuple[Any, Any]] | None:
+    """(ad, adet) çiftleri; "yok" → boş liste; ayrıştırılamayan/bilinmeyen → None."""
+    if is_unknown(value):
+        return None
+    if isinstance(value, dict):
+        return list(value.items())
+    if not isinstance(value, str):
+        return None
+    if value.strip().lower() == "yok":
+        return []
+    pairs = []
+    for token in value.split(";"):
+        match = _CONNECTOR.fullmatch(re.sub(r"\([^)]*\)", "", token).strip())
+        if not match:
+            return None
+        pairs.append((match.group("name"), match.group("count")))
+    return pairs
+
+
 def parse_connectors(value: Any) -> dict[str, int] | None:
     """ "8-pin (6+2) x3;12V-2x6 x1" → {"8-pin": 3, "16-pin": 1}. "yok" → {}.
 
     12V-2x6 / 12VHPWR / 16-pin tek tür sayılır; "(6+2)" atılır; adaptörler dikkate alınmaz.
     """
-    if is_unknown(value):
-        return None
-    if isinstance(value, dict):
-        pairs = list(value.items())
-    elif isinstance(value, str) and value.strip().lower() == "yok":
-        return {}
-    elif isinstance(value, str):
-        pairs = []
-        for token in value.split(";"):
-            match = _CONNECTOR.fullmatch(re.sub(r"\([^)]*\)", "", token).strip())
-            if not match:
-                return None
-            pairs.append((match.group("name"), match.group("count")))
-    else:
+    pairs = _connector_pairs(value)
+    if pairs is None:
         return None
     result: dict[str, int] = {}
     for name, count in pairs:

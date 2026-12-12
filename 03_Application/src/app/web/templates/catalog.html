@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Katalog{% endblock %}
+{% block content %}
+<h1>Katalog</h1>
+{% if user.role == "ADMIN" %}
+<p class="actions"><a class="btn btn-primary" href="/catalog/products/new">Yeni ürün</a>
+  <a class="btn btn-secondary" href="/catalog/devices/new">Yeni cihaz modeli</a></p>
+{% endif %}
+<form class="filters" method="get" action="/catalog">
+  <div class="field"><label for="q">Kod, marka, model veya parça no</label>
+    <input id="q" name="q" type="text" value="{{ q }}"></div>
+  <div class="field"><label for="category">Kategori</label>
+    <select id="category" name="category">
+      <option value="">Tümü</option>
+      {% for c in categories %}<option value="{{ c }}"{% if c == category %} selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label><input type="checkbox" name="in_stock" value="1"{% if in_stock %} checked{% endif %}> Yalnız stokta olanlar</label></div>
+  <button class="btn btn-secondary" type="submit">Ara</button>
+</form>
+
+<h2>Ürünler ({{ products|length }})</h2>
+{% if products %}
+<table class="table">
+  <thead><tr><th>Kod</th><th>Ürün</th><th>Kategori</th><th class="num">Fiyat</th><th class="num">Stok</th>{% if user.role == "ADMIN" %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for p in products %}
+  <tr><td>{{ p.code }}</td><td>{{ p.brand }} {{ p.model }}</td><td>{{ p.category }}</td>
+      <td class="num">{{ p.price_kurus|tl }}</td><td class="num">{{ p.stock }}</td>
+      {% if user.role == "ADMIN" %}<td><a href="/catalog/products/{{ p.code }}">Fiyat/stok</a>
+        <form method="post" action="/catalog/products/{{ p.code }}/active" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="active" value="0"><button class="btn btn-link" type="submit">Pasife al</button></form></td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">Bu filtreyle ürün bulunamadı.</p>{% endif %}
+
+<h2>Cihaz modelleri ({{ devices|length }})</h2>
+{% if devices %}
+<table class="table">
+  <thead><tr><th>Kod</th><th>Cihaz</th><th>Tür</th>{% if user.role == "ADMIN" %}<th></th>{% endif %}</tr></thead>
+  <tbody>
+  {% for d in devices %}
+  <tr><td>{{ d.code }}</td><td>{{ d.brand }} {{ d.model }}</td><td>{{ "Dizüstü" if d.device_type == "laptop" else "Masaüstü" }}</td>
+      {% if user.role == "ADMIN" %}<td><form method="post" action="/catalog/devices/{{ d.code }}/active" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="active" value="0"><button class="btn btn-link" type="submit">Pasife al</button></form></td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">Bu filtreyle cihaz bulunamadı.</p>{% endif %}
+{% if user.role == "ADMIN" %}
+{% if inactive_products or inactive_devices %}
+<h2>Pasif kayıtlar</h2>
+<p class="muted">Pasif kayıtlar listelerde, aramada ve yeni tekliflerde görünmez; eski servis kayıtları bozulmaz.</p>
+<table class="table"><tbody>
+  {% for p in inactive_products %}<tr><td>{{ p.code }}</td><td>{{ p.brand }} {{ p.model }}</td><td><form method="post" action="/catalog/products/{{ p.code }}/active" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="active" value="1"><button class="btn btn-link" type="submit">Yeniden etkinleştir</button></form></td></tr>{% endfor %}
+  {% for d in inactive_devices %}<tr><td>{{ d.code }}</td><td>{{ d.brand }} {{ d.model }}</td><td><form method="post" action="/catalog/devices/{{ d.code }}/active" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="active" value="1"><button class="btn btn-link" type="submit">Yeniden etkinleştir</button></form></td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+{% if events %}
+<h2>Son katalog işlemleri</h2>
+<ul>{% for e in events %}<li>{{ e.at }} · {{ e.code }} · {{ {"CREATE": "oluşturuldu", "DEACTIVATE": "pasife alındı", "REACTIVATE": "etkinleştirildi"}[e.action] }}</li>{% endfor %}</ul>
+{% endif %}
+{% endif %}
+<p><a href="/search">Cihazıma uyumlu donanım ara →</a></p>
+{% endblock %}

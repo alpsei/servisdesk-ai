@@ -7,7 +7,7 @@ from datetime import date
 
 from app.domain.errors import ValidationError
 
-_PATTERN = re.compile(r"SRV-(\d{8})-(\d{5})")
+_PATTERN = re.compile(r"SRV-([0-9]{8})-([0-9]{5})")
 MAX_DAILY_SEQUENCE = 99999
 
 

@@ -86,6 +86,43 @@ def test_quote_then_customer_approval_persists_amount_and_enforces_ownership(flo
         sf.customer_approve(flow.factory, flow.staff, record.tracking_no)
     assert flow.status_of(record.tracking_no) == "AWAITING_APPROVAL"
 
+    # 1b) ret yolu (ADR-10): başka müşteri/personel reddedemez; sahibi reddedince kayıt kapanır
+    rejected = flow.to_awaiting(flow.create(), [(code, 2)])
+    with pytest.raises(ForbiddenError):
+        sf.customer_reject(flow.factory, other.customer, rejected.tracking_no, "izinsiz")
+    with pytest.raises(ForbiddenError):
+        sf.customer_reject(flow.factory, flow.staff, rejected.tracking_no)
+    with pytest.raises(ValidationError, match="500"):
+        sf.customer_reject(flow.factory, rejected.customer, rejected.tracking_no, "x" * 501)
+    assert flow.status_of(rejected.tracking_no) == "AWAITING_APPROVAL"
+    sf.customer_reject(flow.factory, rejected.customer, rejected.tracking_no, "  Çok pahalı ")
+    assert flow.status_of(rejected.tracking_no) == "RETURNED_UNREPAIRED"
+    with flow.app.state.session_factory() as db:
+        closed = sf.find_service(db, rejected.tracking_no)
+        assert closed.return_reason == "Müşteri reddetti: Çok pahalı"
+        assert closed.completed_at and closed.final_amount_kurus is None  # gelir 0
+        assert (
+            db.scalars(select(Quote).where(Quote.service_id == closed.id)).one().status
+            == "REJECTED"
+        )
+        last = db.scalars(
+            select(StatusHistory)
+            .where(StatusHistory.service_id == closed.id)
+            .order_by(StatusHistory.id.desc())
+        ).first()
+        assert (
+            last.note == "Müşteri reddetti: Çok pahalı"
+            and last.actor_user_id == rejected.customer.id
+        )
+    for again in (sf.customer_reject, sf.customer_approve):  # kapalı kayıt: ikinci karar yok
+        with pytest.raises(TransitionError):
+            again(flow.factory, rejected.customer, rejected.tracking_no)
+    # gerekçesiz ret de geçerli: kayıt yine otomatik "Müşteri reddetti" taşır
+    bare = flow.to_awaiting(flow.create(), [(code, 1)])
+    sf.customer_reject(flow.factory, bare.customer, bare.tracking_no)
+    with flow.app.state.session_factory() as db:
+        assert sf.find_service(db, bare.tracking_no).return_reason == "Müşteri reddetti"
+
     # 2) müşteri kendi teklifini onaylar; çift onay tek karar olarak kalır
     sf.customer_approve(flow.factory, record.customer, record.tracking_no)
     with pytest.raises(TransitionError):
@@ -103,7 +140,7 @@ def test_quote_then_customer_approval_persists_amount_and_enforces_ownership(flo
     assert detail.quote_lines[0].unit_price_kurus == 75_000
     with flow.app.state.session_factory() as db:
         decided = db.scalars(select(Quote).where(Quote.status == "APPROVED")).all()
-        assert len(decided) == 1  # tek karar kaydı
+        assert len(decided) == 1  # tek karar kaydı (reddedilenler REJECTED)
 
     # onay denetim satırı: kim, ne zaman, eski → yeni durum
     last = detail.history[-1]
@@ -231,3 +268,22 @@ def test_ownership_filter_is_applied_in_the_data_access_layer(flow):
         )
         with pytest.raises(ForbiddenError):
             list_my_services(db, flow.staff)  # personel için "benim servislerim" yok
+
+
+@pytest.mark.supporting(
+    "ADR-17: benzer arıza = aynı kategori (+cihaz türü); kategorisiz kayıt girmez"
+)
+def test_similar_fault_analysis_ignores_uncategorized_and_other_category_records(flow):
+    from app.services.stats import analyze_similar_faults
+
+    flow.history_row("RAM_BELLEK", 100_000, 1)
+    flow.history_row("RAM_BELLEK", 200_000, 2)
+    flow.history_row("RAM_BELLEK", 300_000, 3, device_type="desktop")
+    flow.history_row(None, 900_000, 4)  # kategorisiz: analize girmez
+    flow.history_row("DEPOLAMA", 800_000, 5)  # başka kategori
+    with flow.app.state.session_factory() as db:
+        staff = db.get(User, flow.staff.id)
+        both = analyze_similar_faults(db, staff, "RAM_BELLEK")
+        laptop = analyze_similar_faults(db, staff, "RAM_BELLEK", "laptop")
+    assert both.stats.usable_count == 3 and len(both.stats.source_ids) == 3
+    assert laptop.stats.usable_count == 2 and not laptop.stats.sufficient  # 3 altı: sayı yok

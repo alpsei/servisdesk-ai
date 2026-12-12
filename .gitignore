@@ -39,3 +39,9 @@ results.json
 .DS_Store
 .claude/settings.local.json
 coverage.xml
+
+# Serena araç dizini
+.serena/
+
+# Betik yedekleri (tools/update_test_docs.py): yerel, git dışı
+/.local_backups/

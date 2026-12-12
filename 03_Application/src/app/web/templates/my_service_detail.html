@@ -29,6 +29,17 @@
       <button class="btn btn-primary" type="submit">Evet, onayla</button>
     </form>
   </details>
+  <details class="confirm">
+    <summary class="btn btn-secondary">Teklifi reddet</summary>
+    <form method="post" action="/my/services/{{ s.tracking_no }}/quote/decision" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="decision" value="reject">
+      <p>Reddederseniz kayıt tamirsiz iade olarak kapanır ve geri alınamaz.</p>
+      <div class="field"><label for="reason">Gerekçe (isteğe bağlı)</label>
+        <textarea id="reason" name="reason" rows="3" maxlength="500"></textarea></div>
+      <button class="btn btn-primary" type="submit">Evet, reddet</button>
+    </form>
+  </details>
   {% endif %}
 </section>
 {% endif %}

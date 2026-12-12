@@ -133,13 +133,11 @@ def test_diagnosis_quote_customer_approval_then_repair_and_no_repair_without_app
     assert (
         post(staff, csrf_from, f"/services/{no}/transition", {"to": "IN_REPAIR"}).status_code == 409
     )
-    # 4) müşteri kendi teklifini görür; ret bu sürümde desteklenmez; onaylar
+    # 4) müşteri kendi teklifini görür; geçersiz karar reddedilir; onaylar
     page = customer.get(f"/my/services/{no}")
     assert page.status_code == 200 and "1.800,00 TL" in page.text
-    no_reject = post(
-        customer, csrf_from, f"/my/services/{no}/quote/decision", {"decision": "reject"}
-    )
-    assert no_reject.status_code == 400 and "reddi bu sürümde desteklenmiyor" in no_reject.text
+    junk = post(customer, csrf_from, f"/my/services/{no}/quote/decision", {"decision": "belki"})
+    assert junk.status_code == 400 and "Geçersiz karar" in junk.text
     assert flow.status_of(no) == "AWAITING_APPROVAL"
     approved = post(
         customer, csrf_from, f"/my/services/{no}/quote/decision", {"decision": "approve"}
@@ -372,3 +370,30 @@ def test_invalid_input_is_rejected_with_message_and_nothing_changes(
     anonymous = new_client()
     assert anonymous.post("/services/new", data=NEW_REQUEST).status_code == 403
     assert staff.post(f"/services/{no}/diagnosis", data={}).status_code == 403  # CSRF alanı yok
+
+
+@pytest.mark.supporting("ADR-10: ret uç noktası yetkisi ve doğrulaması (403/400/anonim)")
+def test_quote_reject_endpoint_is_owner_only_and_validates_reason(
+    flow, new_client, login, csrf_from
+):
+    record = flow.to_awaiting(flow.create(), [])
+    stranger = flow.create()
+    no = record.tracking_no
+    path = f"/my/services/{no}/quote/decision"
+    mine = customer_client(flow, record, new_client, login)
+    other = customer_client(flow, stranger, new_client, login)
+    staff = staff_client(flow, new_client, login)
+    # başkası, personel ve anonim reddedemez; durum değişmez
+    assert post(other, csrf_from, path, {"decision": "reject"}).status_code == 403
+    assert post(staff, csrf_from, path, {"decision": "reject"}).status_code == 403
+    assert new_client().post(path, data={"decision": "reject"}).status_code in (303, 403)
+    assert flow.status_of(no) == "AWAITING_APPROVAL"
+    # 501 karakter: 400, durum değişmez
+    long = post(mine, csrf_from, path, {"decision": "reject", "reason": "x" * 501})
+    assert long.status_code == 400 and "500" in long.text
+    assert flow.status_of(no) == "AWAITING_APPROVAL"
+    # düğme ekranda görünür; ret sonrası ikinci karar 409
+    assert "Teklifi reddet" in mine.get(f"/my/services/{no}").text
+    assert post(mine, csrf_from, path, {"decision": "reject"}).status_code == 303
+    assert flow.status_of(no) == "RETURNED_UNREPAIRED"
+    assert post(mine, csrf_from, path, {"decision": "approve"}).status_code == 409

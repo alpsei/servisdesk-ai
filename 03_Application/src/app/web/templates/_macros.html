@@ -40,3 +40,40 @@
   </tbody>
 </table>
 {%- endmacro %}
+{% macro search_rows(rows) %}
+<table class="table">
+  <thead><tr><th>Ürün</th><th class="num">Adet</th><th class="num">Toplam</th><th>Durum</th><th>Neden / not</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr><td>{{ r.product.code }} · {{ r.product.brand }} {{ r.product.model }}</td>
+      <td class="num">{{ r.item.packs }}</td><td class="num">{{ r.item.total_kurus|tl }}</td>
+      <td><span class="badge badge-{{ {'LISTED':'green','INCOMPATIBLE':'darkgray','UNCERTAIN':'orange'}.get(r.item.status.value,'gray') }}">{{ r.label }}</span></td>
+      <td>{% for t in r.reasons if not t.startswith("Eksik bilgi:") %}<div>{{ t|localize }}</div>{% endfor %}{% for t in r.notes %}<div class="muted">{{ t|localize }}</div>{% endfor %}
+          {% if r.item.compat and r.item.compat.missing_fields %}<div class="muted">Eksik veri: {{ r.item.compat.missing_fields|map("field_label")|join(", ") }}</div>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endmacro %}
+
+{% macro compare_table(result) %}
+<table class="table">
+  <thead><tr><th>Ürün</th><th class="num">Fiyat</th><th class="num">Stok</th><th>Uyumluluk</th><th>Neden / not</th></tr></thead>
+  <tbody>
+  {% for r in result.rows %}
+  <tr><td>{{ r.product.code }} · {{ r.product.brand }} {{ r.product.model }}</td>
+      <td class="num">{{ r.product.price_kurus|tl }}</td><td class="num">{{ r.product.stock }}</td>
+      <td><span class="badge badge-{{ {'COMPATIBLE':'green','INCOMPATIBLE':'darkgray','UNCERTAIN':'orange'}[r.verdict] }}">{{ {'COMPATIBLE':'Uyumlu','INCOMPATIBLE':'Uyumsuz','UNCERTAIN':'Emin değilim'}[r.verdict] }}</span></td>
+      <td>{% for t in r.reasons if not t.startswith("Eksik bilgi:") %}<div>{{ t|localize }}</div>{% endfor %}{% for t in r.notes %}<div class="muted">{{ t|localize }}</div>{% endfor %}
+          {% if r.missing %}<div class="muted">Eksik veri: {{ r.missing|map("field_label")|join(", ") }}</div>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if result.spec_diff %}
+<h3>Teknik farklar</h3>
+<table class="table">
+  <thead><tr><th>Alan</th>{% for r in result.rows %}<th>{{ r.product.code }}</th>{% endfor %}</tr></thead>
+  <tbody>{% for key, values in result.spec_diff %}<tr><td>{{ key|field_label }}</td>{% for v in values %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+{% if result.not_found %}<p class="muted">Katalogda bulunamadı: {{ result.not_found|join(", ") }}</p>{% endif %}
+{% endmacro %}

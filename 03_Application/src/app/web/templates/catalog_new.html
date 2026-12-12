@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ "Yeni ürün" if kind == "product" else "Yeni cihaz modeli" }}{% endblock %}
+{% block content %}
+<h1>{{ "Yeni ürün" if kind == "product" else "Yeni cihaz modeli" }}</h1>
+{% if error %}<div class="notice notice-error" role="alert">{{ error }}</div>{% endif %}
+<form class="card stack" method="post" action="/catalog/{{ 'products' if kind == 'product' else 'devices' }}/new">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if kind == "product" %}
+  <div class="field"><label for="category">Kategori *</label>
+    <select id="category" name="category" required>
+      <option value="">Seçin</option>
+      {% for c in categories %}<option value="{{ c }}"{% if c == form.category %} selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select></div>
+  {% else %}
+  <div class="field"><label for="device_type">Cihaz türü *</label>
+    <select id="device_type" name="device_type" required>
+      <option value="">Seçin</option>
+      {% for t in device_types %}<option value="{{ t }}"{% if t == form.device_type %} selected{% endif %}>{{ "Dizüstü" if t == "laptop" else "Masaüstü" }}</option>{% endfor %}
+    </select></div>
+  {% endif %}
+  <div class="field"><label for="brand">Marka *</label><input id="brand" name="brand" type="text" maxlength="120" value="{{ form.brand }}" required></div>
+  <div class="field"><label for="model">Model *</label><input id="model" name="model" type="text" maxlength="120" value="{{ form.model }}" required></div>
+  {% if kind == "product" %}
+  <div class="field"><label for="part_number">Parça no</label><input id="part_number" name="part_number" type="text" maxlength="80" value="{{ form.part_number }}"></div>
+  <div class="field"><label for="price">Fiyat (TL) *</label><input id="price" name="price" type="text" inputmode="decimal" value="{{ form.price }}" required>
+    <p class="hint">Örn. 2350,00 — en fazla 2 ondalık.</p></div>
+  <div class="field"><label for="stock">Stok (adet) *</label><input id="stock" name="stock" type="text" inputmode="numeric" value="{{ form.stock }}" required></div>
+  {% else %}
+  <div class="field"><label for="model_code">Model kodu</label><input id="model_code" name="model_code" type="text" maxlength="80" value="{{ form.model_code }}"></div>
+  {% endif %}
+  <div class="field"><label for="specs">Teknik alanlar (satır başına <code>anahtar=değer</code>)</label>
+    <textarea id="specs" name="specs" rows="8">{{ form.specs }}</textarea>
+    <p class="hint">Bilmediğiniz alanı <strong>boş bırakın</strong> (<code>ram_slots=</code>) ya da hiç yazmayın: sistem tahmin etmez, uyumluluk "emin değilim" olur. Bilinen yokluk için <code>yok</code> yazın.</p></div>
+  <div class="field"><label for="source_url">Kaynak (üretici sayfası)</label><input id="source_url" name="source_url" type="text" maxlength="300" value="{{ form.source_url }}"></div>
+  <button class="btn btn-primary" type="submit">Kaydet</button>
+  <a href="/catalog">Vazgeç</a>
+</form>
+{% endblock %}

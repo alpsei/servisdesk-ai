@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import compare_table %}
+{% block title %}Ürün karşılaştırma{% endblock %}
+{% block content %}
+<h1>Ürün karşılaştırma</h1>
+<form class="filters" method="get" action="/search/compare">
+  <div class="field"><label for="device">Cihaz modeli</label>
+    <select id="device" name="device">
+      <option value="">Seçin</option>
+      {% for d in devices %}<option value="{{ d.code }}"{% if d.code == form.device %} selected{% endif %}>{{ d.code }} · {{ d.brand }} {{ d.model }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="codes">Ürün kodları (2-4, boşlukla)</label>
+    <input id="codes" name="codes" type="text" value="{{ form.codes }}" placeholder="PRD-01 PRD-13"></div>
+  <button class="btn btn-primary" type="submit">Karşılaştır</button>
+</form>
+{% if result %}
+<section class="card stack">{{ compare_table(result) }}
+  <p class="muted">Fiyat, stok ve uyumluluk kayıtlı veriden ve kurallardan gelir.</p></section>
+{% endif %}
+{% endblock %}

@@ -136,3 +136,11 @@ def test_conflict_beats_missing_and_missing_is_still_listed():
     assert result.verdict is X  # BELİRSİZ değil
     assert "RAM_TYPE_MISMATCH" in result.conflicts
     assert "device.ram_slots_total" in result.missing_fields
+
+
+@pytest.mark.supporting("cihaz hız alanı tek sayı girilse de motor çökmez (yönetici girişi)")
+def test_scalar_speed_field_does_not_crash_the_engine():
+    from app.domain.compat.parsing import as_list
+
+    assert as_list(3200) == ["3200"] and as_list([3200, 3600]) == ["3200", "3600"]
+    assert as_list("3200;3600") == ["3200", "3600"] and as_list(None) is None

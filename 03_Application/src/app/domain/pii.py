@@ -5,15 +5,19 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable
 
+from app.domain.text import ascii_digits
+
 _EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_TC_ID = re.compile(r"(?<!\d)[1-9]\d{10}(?!\d)")
+_TC_ID = re.compile(r"(?<![0-9])[1-9][0-9]{10}(?![0-9])")
 _PHONE = re.compile(
-    r"(?<!\d)(?:(?:\+90|0090|0)[\s.-]?)?\(?[2-5]\d{2}\)?[\s.-]?\d{3}[\s.-]?\d{2}[\s.-]?\d{2}(?!\d)"
+    r"(?<![0-9])(?:(?:\+90|0090|0)[\s.-]?)?"  # ülke/alan öneki
+    r"\(?[2-5][0-9]{2}\)?[\s.-]?[0-9]{3}[\s.-]?[0-9]{2}[\s.-]?[0-9]{2}(?![0-9])"
 )
 
 
 def redact(text: str, known_names: Iterable[str] = ()) -> str:
     """E-posta → [E-POSTA], kimlik no → [KIMLIK], telefon → [TELEFON], bilinen ad → [AD]."""
+    text = ascii_digits(text)  # ٠٥٣٢... gibi rakamlarla yazılmış numaralar da maskelenir
     text = _EMAIL.sub("[E-POSTA]", text)
     text = _TC_ID.sub("[KIMLIK]", text)
     text = _PHONE.sub("[TELEFON]", text)

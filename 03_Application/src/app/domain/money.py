@@ -7,9 +7,9 @@ from decimal import Decimal
 
 from app.domain.errors import MoneyError
 
-_PLAIN = re.compile(r"\d+(?:[.,]\d{1,2})?")
-_TOO_MANY_DECIMALS = re.compile(r"\d+[.,]\d{3,}")
-_DISPLAY = re.compile(r"\d{1,3}(?:\.\d{3})+(?:,\d{2})?|\d+(?:,\d{2})?")
+_PLAIN = re.compile(r"[0-9]+(?:[.,][0-9]{1,2})?")
+_TOO_MANY_DECIMALS = re.compile(r"[0-9]+[.,][0-9]{3,}")
+_DISPLAY = re.compile(r"[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{2})?|[0-9]+(?:,[0-9]{2})?")
 
 
 def _from_parts(whole: str, fraction: str) -> int:
@@ -25,18 +25,29 @@ def tl_to_kurus(value: str | int | Decimal) -> int:
     if isinstance(value, (bool, float)):
         raise MoneyError("Tutar float olarak verilemez; metin veya tamsayı kullanın.")
     if isinstance(value, int):
-        if value < 0:
-            raise MoneyError("Tutar negatif olamaz.")
-        return value * 100
+        return _int_to_kurus(value)
     if isinstance(value, Decimal):
-        if not value.is_finite() or value < 0:
-            raise MoneyError("Tutar geçerli ve negatif olmayan bir sayı olmalı.")
-        if value.as_tuple().exponent < -2:
-            raise MoneyError("Tutar en fazla 2 ondalık basamak içerebilir.")
-        return int(value * 100)
+        return _decimal_to_kurus(value)
     if not isinstance(value, str):
         raise MoneyError("Tutar metin, tamsayı veya Decimal olmalı.")
+    return _text_to_kurus(value)
 
+
+def _int_to_kurus(value: int) -> int:
+    if value < 0:
+        raise MoneyError("Tutar negatif olamaz.")
+    return value * 100
+
+
+def _decimal_to_kurus(value: Decimal) -> int:
+    if not value.is_finite() or value < 0:
+        raise MoneyError("Tutar geçerli ve negatif olmayan bir sayı olmalı.")
+    if value.as_tuple().exponent < -2:
+        raise MoneyError("Tutar en fazla 2 ondalık basamak içerebilir.")
+    return int(value * 100)
+
+
+def _text_to_kurus(value: str) -> int:
     text = value.strip()
     if text.startswith("-"):
         raise MoneyError("Tutar negatif olamaz.")

@@ -28,24 +28,33 @@ def _check_slot(slot: Mapping[str, Any], product: Mapping[str, Any]) -> Findings
         f.conflict("SSD_INTERFACE_MISMATCH", f"{product['ssd_interface']} SSD, bu yuvayla uyumsuz.")
     if norm(product["ssd_form_factor"]) not in {norm(item) for item in forms}:
         f.conflict("SSD_FORM_MISMATCH", f"{product['ssd_form_factor']} biçimi bu yuvaya uymuyor.")
+    _check_key(f, slot, product)
+    _check_capacity(f, slot, product)
+    _check_pcie_gen(f, slot, product)
+    return f
 
+
+def _check_key(f: Findings, slot: Mapping[str, Any], product: Mapping[str, Any]) -> None:
     slot_keys, product_keys = key_set(slot.get("m2_key")), key_set(product.get("ssd_m2_key"))
     if slot_keys is None or product_keys is None:
         f.note("M.2 anahtarı doğrulanamadı.")
     elif not slot_keys & product_keys:
         f.conflict("SSD_KEY_MISMATCH", "M.2 anahtarı yuvayla uyuşmuyor.")
 
+
+def _check_capacity(f: Findings, slot: Mapping[str, Any], product: Mapping[str, Any]) -> None:
     capacity, maximum = to_number(product.get("capacity_gb")), to_number(slot.get("max_gb"))
     if capacity is not None and maximum is not None and capacity > maximum:
         f.conflict("SSD_CAPACITY_EXCEEDS", f"Kapasite {capacity} GB; yuva sınırı {maximum} GB.")
 
+
+def _check_pcie_gen(f: Findings, slot: Mapping[str, Any], product: Mapping[str, Any]) -> None:
     product_gen, slot_gen = (
         parse_pcie_gen(product.get("ssd_pcie_gen")),
         parse_pcie_gen(slot.get("pcie_gen")),
     )
     if product_gen and slot_gen and product_gen > slot_gen:
         f.note(f"SSD PCIe {product_gen} nesil; yuva PCIe {slot_gen} nesil, hız düşebilir.")
-    return f
 
 
 def check_ssd(device: Mapping[str, Any], product: Mapping[str, Any]) -> CompatResult:
@@ -58,7 +67,10 @@ def check_ssd(device: Mapping[str, Any], product: Mapping[str, Any]) -> CompatRe
     if top.missing:
         return top.result()
 
-    per_slot = [_check_slot(slot, product) for slot in slots]
+    return _decide([_check_slot(slot, product) for slot in slots])
+
+
+def _decide(per_slot: list[Findings]) -> CompatResult:
     for f in per_slot:
         if not f.conflicts and not f.missing:  # bu yuva ürünü kabul ediyor
             return f.result()

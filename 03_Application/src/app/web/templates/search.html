@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import search_rows %}
+{% block title %}Donanım arama{% endblock %}
+
+{% block content %}
+<h1>Donanım arama</h1>
+<form class="filters" method="get" action="/search">
+  <div class="field"><label for="device">Cihaz modeli</label>
+    <select id="device" name="device" required>
+      <option value="">Seçin</option>
+      {% for d in devices %}<option value="{{ d.code }}"{% if d.code == form.device %} selected{% endif %}>{{ d.code }} · {{ d.brand }} {{ d.model }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="category">Kategori</label>
+    <select id="category" name="category" required>
+      <option value="">Seçin</option>
+      {% for c in categories %}<option value="{{ c }}"{% if c == form.category %} selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select></div>
+  <div class="field"><label for="target_gb">Hedef toplam GB (RAM için)</label>
+    <input id="target_gb" name="target_gb" type="text" inputmode="numeric" value="{{ form.target_gb }}"></div>
+  <div class="field"><label for="budget">Bütçe (TL)</label>
+    <input id="budget" name="budget" type="text" inputmode="decimal" value="{{ form.budget }}"></div>
+  <div class="field"><label for="mode">RAM kipi</label>
+    <select id="mode" name="mode">
+      <option value="add"{% if form.mode == "add" %} selected{% endif %}>Mevcut belleğe ekle</option>
+      <option value="replace"{% if form.mode == "replace" %} selected{% endif %}>Mevcut belleği değiştir</option>
+    </select></div>
+  <div class="field"><label><input type="checkbox" name="in_stock" value="1"{% if form.in_stock %} checked{% endif %}> Yalnız stokta olanlar</label></div>
+  <button class="btn btn-primary" type="submit">Ara</button>
+</form>
+{% if result %}
+<section class="card stack">
+  <p>{{ result.message }}</p>
+  {% if result.listed %}<h2>Uygun ürünler</h2>{{ search_rows(result.listed) }}{% endif %}
+  {% if result.uncertain %}<h2>Emin değilim</h2>
+    <p class="muted">Bu ürünlerin uyumluluğunu eksik veri yüzünden doğrulayamıyorum; satın almadan önce kontrol edin.</p>
+    {{ search_rows(result.uncertain) }}{% endif %}
+  {% if result.excluded %}<h2>Elenenler</h2>{{ search_rows(result.excluded) }}{% endif %}
+  <p class="muted">Uyumluluk kararı kayıtlı teknik veriden kurallarla verilir; yapay zekâ karar vermez.</p>
+</section>
+{% else %}{% if not error %}<p class="muted">Cihaz modelinizi ve aradığınız kategoriyi seçin.</p>{% endif %}{% endif %}
+{% endblock %}

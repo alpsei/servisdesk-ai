@@ -38,6 +38,20 @@ def make_engine(url: str) -> Engine:
     return engine
 
 
+def ensure_schema(engine: Engine) -> None:
+    """Tabloları oluşturur ve eski veritabanlarına sonradan eklenen sütunları ekler.
+
+    `create_all` var olan tabloya sütun eklemez; bu yüzden elle SQLite ALTER yapılır (idempotent).
+    """
+    Base.metadata.create_all(engine)
+    with engine.begin() as conn:
+        columns = {row[1] for row in conn.exec_driver_sql("PRAGMA table_info(device_models)")}
+        if "is_active" not in columns:
+            conn.exec_driver_sql(
+                "ALTER TABLE device_models ADD COLUMN is_active BOOLEAN NOT NULL DEFAULT 1"
+            )
+
+
 def make_write_session_factory(engine: Engine) -> sessionmaker[Session]:
     """Servis katmanı yazma işlemleri için: her transaction BEGIN IMMEDIATE ile başlar."""
     return make_session_factory(engine.execution_options(write=True))

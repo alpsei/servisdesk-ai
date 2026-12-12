@@ -101,6 +101,13 @@ def _evaluate(
     return packs, compat, status
 
 
+def _validate_plan_inputs(category: str, target_gb: int | None, budget_kurus: int | None) -> None:
+    if budget_kurus is not None and (isinstance(budget_kurus, bool) or budget_kurus < 0):
+        raise ValueError("Bütçe negatif olamaz.")
+    if category == "RAM" and (not isinstance(target_gb, int) or target_gb < 1):
+        raise ValueError("RAM planı için hedef GB pozitif tamsayı olmalı.")
+
+
 def plan(
     category: str,
     device: Mapping[str, Any] | None,
@@ -113,11 +120,7 @@ def plan(
     support: Mapping[Hashable, str | None] | None = None,
 ) -> PlanResult:
     """Önce uyumluluk, sonra bütçe, sonra stok. Boş sonucun her zaman bir özeti vardır."""
-    if budget_kurus is not None and (isinstance(budget_kurus, bool) or budget_kurus < 0):
-        raise ValueError("Bütçe negatif olamaz.")
-    if category == "RAM" and (not isinstance(target_gb, int) or target_gb < 1):
-        raise ValueError("RAM planı için hedef GB pozitif tamsayı olmalı.")
-
+    _validate_plan_inputs(category, target_gb, budget_kurus)
     candidates = [p for p in products if p.category == category]
     if not candidates:
         return PlanResult(PlanSummary.NO_PRODUCT_IN_CATALOG, ())
