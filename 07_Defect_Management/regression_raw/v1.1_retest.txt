@@ -1,0 +1,65 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.2.0, pluggy-1.7.0 -- <venv>/bin/python
+rootdir: <v1.1>/03_Application
+configfile: pyproject.toml
+plugins: platformdirs-4.14.10, anyio-4.16.0, cov-7.1.0
+collecting ... collected 26 items
+
+tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[-------] PASSED [  3%]
+tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[( ) - ( )] PASSED [  7%]
+tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[+ - +] PASSED [ 11%]
+tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[       ] PASSED [ 15%]
+tests/unit/test_def01_phone.py::test_phone_digit_message_is_descriptive PASSED [ 19%]
+tests/unit/test_def01_phone.py::test_valid_phone_still_accepted[0532 123 45 67] PASSED [ 23%]
+tests/unit/test_def01_phone.py::test_valid_phone_still_accepted[+90 (532) 123-45-67] PASSED [ 26%]
+tests/unit/test_def01_phone.py::test_valid_phone_still_accepted[5321234567] PASSED [ 30%]
+tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2027-01-10T07:05:00+00:00-10.01.2027 10:05] PASSED [ 34%]
+tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2026-12-31T22:30:59+00:00-01.01.2027 01:30] PASSED [ 38%]
+tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2026-07-01T00:00:00+00:00-01.07.2026 03:00] PASSED [ 42%]
+tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2027-01-10T10:05:00+03:00-10.01.2027 10:05] PASSED [ 46%]
+tests/unit/test_def02_local_time.py::test_format_local_handles_empty_and_garbage_without_crashing PASSED [ 50%]
+tests/unit/test_def02_local_time.py::test_naive_timestamp_is_treated_as_utc PASSED [ 53%]
+tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=adet] PASSED [ 57%]
+tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok>adet] PASSED [ 61%]
+tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=adet-1] PASSED [ 65%]
+tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=0 (2 adet)] PASSED [ 69%]
+tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=0 (1 adet)] PASSED [ 73%]
+tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[1/1] PASSED [ 76%]
+tests/unit/test_stock_sufficiency.py::test_plan_ram_two_packs_needed_boundaries_without_stock_flag PASSED [ 80%]
+tests/integration/test_stock_sufficiency_db.py::test_insufficient_stock_never_listed_even_without_stock_flag PASSED [ 84%]
+tests/system/test_retest_v11_web.py::test_history_times_shown_in_istanbul_time_to_customer_and_staff PASSED [ 88%]
+tests/system/test_retest_v11_web.py::test_quote_line_with_quantity_but_blank_product_code_gives_clear_message PASSED [ 92%]
+tests/system/test_retest_v11_web.py::test_quote_service_layer_rejects_blank_code_directly PASSED [ 96%]
+tests/system/test_retest_v11_web.py::test_quote_form_keeps_entered_values_after_error PASSED [100%]
+
+==================================== PASSES ====================================
+-------------- generated xml file: v1.1_retest_junit.xml --------------
+=========================== short test summary info ============================
+PASSED tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[-------]
+PASSED tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[( ) - ( )]
+PASSED tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[+ - +]
+PASSED tests/unit/test_def01_phone.py::test_phone_without_digits_is_rejected_with_clear_message[       ]
+PASSED tests/unit/test_def01_phone.py::test_phone_digit_message_is_descriptive
+PASSED tests/unit/test_def01_phone.py::test_valid_phone_still_accepted[0532 123 45 67]
+PASSED tests/unit/test_def01_phone.py::test_valid_phone_still_accepted[+90 (532) 123-45-67]
+PASSED tests/unit/test_def01_phone.py::test_valid_phone_still_accepted[5321234567]
+PASSED tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2027-01-10T07:05:00+00:00-10.01.2027 10:05]
+PASSED tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2026-12-31T22:30:59+00:00-01.01.2027 01:30]
+PASSED tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2026-07-01T00:00:00+00:00-01.07.2026 03:00]
+PASSED tests/unit/test_def02_local_time.py::test_format_local_converts_utc_to_istanbul[2027-01-10T10:05:00+03:00-10.01.2027 10:05]
+PASSED tests/unit/test_def02_local_time.py::test_format_local_handles_empty_and_garbage_without_crashing
+PASSED tests/unit/test_def02_local_time.py::test_naive_timestamp_is_treated_as_utc
+PASSED tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=adet]
+PASSED tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok>adet]
+PASSED tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=adet-1]
+PASSED tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=0 (2 adet)]
+PASSED tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[stok=0 (1 adet)]
+PASSED tests/unit/test_stock_sufficiency.py::test_filter_status_always_checks_stock_against_quantity[1/1]
+PASSED tests/unit/test_stock_sufficiency.py::test_plan_ram_two_packs_needed_boundaries_without_stock_flag
+PASSED tests/integration/test_stock_sufficiency_db.py::test_insufficient_stock_never_listed_even_without_stock_flag
+PASSED tests/system/test_retest_v11_web.py::test_history_times_shown_in_istanbul_time_to_customer_and_staff
+PASSED tests/system/test_retest_v11_web.py::test_quote_line_with_quantity_but_blank_product_code_gives_clear_message
+PASSED tests/system/test_retest_v11_web.py::test_quote_service_layer_rejects_blank_code_directly
+PASSED tests/system/test_retest_v11_web.py::test_quote_form_keeps_entered_values_after_error
+============================== 26 passed in 8.34s ==============================
+exit=0
