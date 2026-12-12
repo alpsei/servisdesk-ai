@@ -54,6 +54,6 @@ tests\unit\test_update_test_docs.py ........                             [ 97%]
 tests\unit\test_validation_stock.py ..                                   [ 97%]
 tests\unit\test_xlsx_to_json.py ..........                               [100%]
 
-======================= 444 passed in 142.78s (0:02:22) =======================
+======================= 444 passed in 132.83s (0:02:12) =======================
 [exit 0]
 

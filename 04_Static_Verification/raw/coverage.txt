@@ -117,7 +117,7 @@ src\app\web\templating.py              26      0      0      0   100%
 -------------------------------------------------------------------------------
 TOTAL                                3320     99    760     53    96%
 Coverage XML written to file cov_all.xml
-============================ 431 passed in 52.91s =============================
+======================= 431 passed in 119.75s (0:01:59) =======================
 [exit 0]
 
 $ .venv/Scripts/python.exe tools/check_coverage.py cov_all.xml --stmt 80 --branch 70
@@ -181,7 +181,7 @@ tests\system\test_service_gaps_web.py ....                               [100%]
 ______________ coverage: platform win32, python 3.12.10-final-0 _______________
 
 Coverage XML written to file cov_svc.xml
-============================ 431 passed in 37.93s =============================
+======================= 431 passed in 103.50s (0:01:43) =======================
 [exit 0]
 
 $ .venv/Scripts/python.exe tools/check_coverage.py cov_svc.xml --stmt 80 --branch 70
