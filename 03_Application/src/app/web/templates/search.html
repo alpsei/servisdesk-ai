@@ -24,7 +24,6 @@
       <option value="add"{% if form.mode == "add" %} selected{% endif %}>Mevcut belleğe ekle</option>
       <option value="replace"{% if form.mode == "replace" %} selected{% endif %}>Mevcut belleği değiştir</option>
     </select></div>
-  <div class="field"><label><input type="checkbox" name="in_stock" value="1"{% if form.in_stock %} checked{% endif %}> Yalnız stokta olanlar</label></div>
   <button class="btn btn-primary" type="submit">Ara</button>
 </form>
 {% if result %}

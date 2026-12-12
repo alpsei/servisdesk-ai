@@ -302,7 +302,6 @@ def _hardware(db: Session, user: User, intent: Intent, device_code: str, query: 
         budget_text=_budget_text(intent.budget_kurus),
         target_gb_text=str(target or ""),
         mode=intent.mode,
-        in_stock_only=intent.in_stock_only,
     )
     payload, allowed, cited = _search_payload(result, intent.budget_kurus)
     outcome = {PlanSummary.OK: "OK", PlanSummary.UNCERTAIN: "UNCERTAIN"}.get(

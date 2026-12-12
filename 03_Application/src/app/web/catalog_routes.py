@@ -223,7 +223,6 @@ def search_page(
     budget: str = "",
     target_gb: str = "",
     mode: str = "add",
-    in_stock: str = "",
     user: User = Depends(any_user),
     db: Session = Depends(get_db),
 ):
@@ -238,7 +237,6 @@ def search_page(
                 budget_text=budget,
                 target_gb_text=target_gb,
                 mode=mode,
-                in_stock_only=bool(in_stock),
             )
         except DomainError as exc:
             error = str(exc)
@@ -254,7 +252,6 @@ def search_page(
             "budget": budget,
             "target_gb": target_gb,
             "mode": mode,
-            "in_stock": bool(in_stock),
         },
         categories=catalog.SEARCH_CATEGORIES,
         error=error,

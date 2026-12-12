@@ -1,0 +1,3 @@
+Merhaba, güncel Teknik Servis UAT sonuçlarını ve ekran kanıtlarını ekte paylaşıyoruz. TC-A-06 stok düzeltmesi manuel ve AI aramasında geçti. AC-10.3 yorumunu uygun buluyoruz. “Yalnız stokta olanlar” kutusu donanım aramasında hâlâ görünüyor, bunu ayrı bir gözlem olarak kaydettik.
+Ek testlerde müşteri teklif onayı/reddi, ödeme sonrası teslim ve ödemesiz teslimin engellenmesi doğrulandı. Bu sonuçlarla genel kararımız Koşullu Kabul.
+AI kesintisi ve zaman aşımı, yeniden başlatma sonrası kalıcılık ve teslim/iadenin gelir sayaçlarına etkisi için uygun bir test zamanı belirleyelim. Ayrıca paylaştığınız test bağlantısında b3670df sürümünün çalıştığını teyit edebilir misiniz?

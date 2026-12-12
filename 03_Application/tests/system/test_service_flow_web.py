@@ -397,3 +397,120 @@ def test_quote_reject_endpoint_is_owner_only_and_validates_reason(
     assert post(mine, csrf_from, path, {"decision": "reject"}).status_code == 303
     assert flow.status_of(no) == "RETURNED_UNREPAIRED"
     assert post(mine, csrf_from, path, {"decision": "approve"}).status_code == 409
+
+
+@pytest.mark.tc("TC-S-11")
+@pytest.mark.req("FR-17")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-02 / Issue #8 regresyonu")
+def test_history_times_shown_in_istanbul_time_to_customer_and_staff(
+    flow, new_client, login, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    from app.services import clock
+
+    monkeypatch.setattr(clock, "now", lambda: datetime(2027, 1, 10, 7, 5, 0, tzinfo=UTC))
+    record = flow.create()
+    customer = customer_client(flow, record, new_client, login)
+    staff = staff_client(flow, new_client, login)
+
+    for page in (
+        customer.get(f"/my/services/{record.tracking_no}"),
+        staff.get(f"/services/{record.tracking_no}"),
+    ):
+        assert page.status_code == 200
+        assert "10.01.2027 10:05" in page.text  # UTC 07:05 -> Europe/Istanbul 10:05
+        assert "2027-01-10T07:05" not in page.text  # ham ISO/UTC gösterilmez
+
+
+def _diagnosing(flow, new_client, login, csrf_from):
+    record = flow.create()
+    staff = staff_client(flow, new_client, login)
+    assert post(staff, csrf_from, f"/services/{record.tracking_no}/diagnosis").status_code == 303
+    return record.tracking_no, staff
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-03 / Issue #9 regresyonu")
+def test_quote_line_with_quantity_but_blank_product_code_gives_clear_message(
+    flow, new_client, login, csrf_from
+):
+    no, staff = _diagnosing(flow, new_client, login, csrf_from)
+    bad = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {"product_code": ["", "", "", ""], "qty": ["2", "", "", ""], "labor": "500,00"},
+    )
+    assert bad.status_code == 400 and "Ürün kodu zorunludur" in bad.text
+    assert "Ürün bulunamadı" not in bad.text
+    assert flow.status_of(no) == "DIAGNOSING"  # teklif oluşmadı
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-03 / Issue #9 regresyonu")
+def test_quote_service_layer_rejects_blank_code_directly(flow):
+    from app.domain.errors import ValidationError
+
+    record = flow.create()
+    sf.start_diagnosis(flow.factory, flow.staff, record.tracking_no)
+    with pytest.raises(ValidationError, match="Ürün kodu zorunludur"):
+        sf.create_quote(flow.factory, flow.staff, record.tracking_no, [("  ", 1)], 50_000, 0)
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-04 / Issue #10 regresyonu")
+def test_quote_form_keeps_entered_values_after_error(flow, new_client, login, csrf_from):
+    code = flow.product("PRD-T4", price_kurus=75_000)
+    no, staff = _diagnosing(flow, new_client, login, csrf_from)
+    bad = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {
+            "product_code": [code, "", "PRD-YOK", ""],
+            "qty": ["3", "2", "x", ""],
+            "labor": "750,00",
+            "discount": "12",
+        },
+    )
+    assert bad.status_code == 400
+    html = bad.text
+    assert f'value="{code}"' in html and 'value="3"' in html
+    assert 'value="PRD-YOK"' in html and 'value="x"' in html
+    assert 'value="750,00"' in html and 'value="12"' in html
+    assert 'value="0"' not in html.split('name="discount"')[1].split(">")[0]  # varsayılan ezildi
+    # hata sonrası düzeltip yeniden gönderince kayıt oluşur
+    ok = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {"product_code": [code, "", "", ""], "qty": ["3", "", "", ""], "labor": "750,00"},
+    )
+    assert ok.status_code == 303 and flow.status_of(no) == "AWAITING_APPROVAL"
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-04 / Issue #10 regresyonu")
+def test_quote_form_values_are_html_escaped_on_redisplay(flow, new_client, login, csrf_from):
+    no, staff = _diagnosing(flow, new_client, login, csrf_from)
+    bad = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {
+            "product_code": ['"><script>x</script>', "", "", ""],
+            "qty": ["1", "", "", ""],
+            "labor": "5",
+        },
+    )
+    assert "<script>x</script>" not in bad.text

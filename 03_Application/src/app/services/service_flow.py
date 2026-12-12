@@ -151,8 +151,8 @@ def _find_or_create_customer(db: Session, customer: NewCustomer) -> tuple[Custom
     first = _required(customer.first_name, "Ad")
     last = _required(customer.last_name, "Soyad")
     phone = _required(customer.phone, "Telefon")
-    if not _PHONE.fullmatch(phone):
-        raise ValidationError("Telefon geçerli biçimde olmalı.")
+    if not _PHONE.fullmatch(phone) or not any(ch in "0123456789" for ch in phone):
+        raise ValidationError("Telefon geçerli biçimde olmalı ve en az bir rakam içermelidir.")
     if db.scalars(select(User).where(func.lower(User.email) == email)).first():
         raise ValidationError("Bu e-posta başka bir hesapta kullanılıyor.")
 
@@ -250,6 +250,8 @@ def start_diagnosis(factory: Factory, actor: User, tracking_no: str) -> None:
 def _priced_products(db: Session, lines: list[tuple[str, int]]) -> list[tuple[Product, int]]:
     found = []
     for code, qty in lines:
+        if not (code or "").strip():
+            raise ValidationError("Ürün kodu zorunludur.")
         product = db.scalars(
             select(Product).where(Product.code == code, Product.is_active.is_(True))
         ).first()

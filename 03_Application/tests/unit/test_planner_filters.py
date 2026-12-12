@@ -61,7 +61,6 @@ def test_budget_boundary_equal_accepted_one_kurus_over_rejected():
         SSD_DEVICE,
         [ssd_product(9, 600_000, stock=0)],
         budget_kurus=budget,
-        in_stock_only=True,
     )
     assert statuses(both_fail) == {"SYN-9": EB}
     with pytest.raises(ValueError):
@@ -88,15 +87,14 @@ def test_stock_filter_and_dt3_rules_f1_to_f8_and_summaries():
     for stock, qty, expected in [(1, 1, True), (1, 2, False), (2, 2, True)]:
         assert has_stock(stock, qty) is expected
 
-    # DT-3: (bütçe, toplam, stoklu istendi, stok, adet) → durum; F1–F7 yalnız UYUMLU adaylar içindir
+    # DT-3 (v1.1, CR-01): stok yeterliliği HER ZAMAN denetlenir; F1/F2 "stok yalnız gösterilir"
+    # satırları UAT TC-A-06'da hatalı bulundu. (toplam, stok, adet, bütçe) → durum
     f = filter_status
-    assert f(100, 0, 1, None, False) is L  # F1 (stok yalnız gösterilir)
-    assert f(100, 0, 1, 200, False) is L  # F2
-    assert f(300, 9, 1, 200, False) is EB  # F3
-    assert f(100, 1, 1, None, True) is L  # F4
-    assert f(100, 0, 1, None, True) is ES  # F5
-    assert f(100, 1, 1, 200, True) is L  # F6
-    assert f(100, 0, 1, 200, True) is ES  # F7
+    assert f(100, 0, 1, None) is ES  # F1 (eski: L)
+    assert f(100, 0, 1, 200) is ES  # F2 (eski: L)
+    assert f(300, 9, 1, 200) is EB  # F3
+    assert f(100, 1, 1, None) is L  # F4
+    assert f(100, 1, 1, 200) is L  # F6
 
     # F8: uyumsuz/belirsiz aday listelenmez; özetler
     products = [
@@ -123,7 +121,6 @@ def test_stock_filter_and_dt3_rules_f1_to_f8_and_summaries():
         RAM_DEVICE,
         [ram_product(1, 240_000, stock=1), ram_product(2, 240_000, stock=2)],
         target_gb=32,
-        in_stock_only=True,
     )
     assert statuses(ram) == {"SYN-1": ES, "SYN-2": L}
 

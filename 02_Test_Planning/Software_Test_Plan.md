@@ -138,7 +138,7 @@ Aşağıdaki teknikler için tasarım tabloları `Test_Cases.xlsx` içinde ayrı
 **Karar Tablosu Testi (Decision Table)**
 - **DT-1 — Teslim/iade kararı** (FR-08, BR-05/06/09/16): normal teslim (ücretsiz / ücretli+ödenmiş / ücretli+ödenmemiş / hazır olmayan durum), tamirsiz iade (kayıtlı karar var/yok, tamir öncesi/sonrası durum), terminal durumda değişiklik girişimi. 8 kural.
 - **DT-2 — Uyumluluk kararı** (FR-13, BR-10/12/13): ürün katalogda yok → önerilmez; doğrulanmış çelişki var → *uyumsuz* (eksik alanlar da listelenir, çelişki önceliklidir); çelişki yok ama kritik alan eksik → *belirsiz*; hepsi doğrulanmış → *uyumlu*. Dört kategorinin her biri için somut örneklerle (parametrik) çalıştırılır.
-- **DT-3 — Filtre sonrası listeleme** (FR-14, BR-11): uyumlu/uyumsuz × bütçe verildi/verilmedi × bütçe içinde/aşıyor × stoklu istendi/istenmedi × stok yeterli/yetersiz. 8 kural.
+- **DT-3 — Filtre sonrası listeleme** (FR-14, BR-11): uyumlu/uyumsuz × bütçe verildi/verilmedi × bütçe içinde/aşıyor × stok yeterli/yetersiz (stok yeterliliği her zaman uygulanır; "stoklu istendi" girdisi kaldırıldı). 8 kural. *(v1.1: CR-01)*
 
 **Durum Geçiş Testi (State Transition)** (FR-05, BR-04/05/09)
 - 8 durum: Teslim alındı, Arıza inceleniyor, Müşteri onayı bekleniyor, Tamir onaylandı, Tamirde, Teslime hazır, Teslim edildi, Tamirsiz iade edildi.

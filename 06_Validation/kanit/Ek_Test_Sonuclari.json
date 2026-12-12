@@ -1,0 +1,54 @@
+{
+  "day": "12.12.2026",
+  "environment": "Karşı ekibin geçici test ortamı; commit görünmedi.",
+  "records": [
+    {
+      "scenario": "TC-A-01",
+      "status": "Pass",
+      "observed": "Sentetik müşteri ilk girişte zorunlu parola değiştirmeye yönlendirildi. Korunan ekran engellendi, yeni parolayla servis açıldı, geçici parola reddedildi.",
+      "pending": ""
+    },
+    {
+      "scenario": "TC-A-02",
+      "status": "Kısmi",
+      "observed": "9 karakter reddedildi, 10 karakter kabul edildi, aynı müşteriye ikinci servis açıldı. Yönetici mevcut teknisyeni yeni sentetik servise atadı.",
+      "pending": "Yeni teknisyen hesabı ve müşteriyle atama denemesi tamamlanmadı."
+    },
+    {
+      "scenario": "TC-A-03",
+      "status": "Kısmi",
+      "observed": "2 × 750 TL ve 500 TL işçilik, %10 indirimle 1.800 TL oldu. %31 indirim reddedildi. Müşteri teklifi onayladı ve ayrı bir teklifi reddetti.",
+      "pending": "Onaysız tamir başlatma için ayrı olumsuz yürütme tamamlanmadı."
+    },
+    {
+      "scenario": "TC-A-04",
+      "status": "Kısmi",
+      "observed": "2 adet parça ile stok 5’ten 3’e düştü. Stok 1 iken 2 adet kullanım reddedildi ve stok 1 kaldı. Müşteri kendi servisini açtı.",
+      "pending": "Terminal kayıt ve ikinci müşterinin kayıt izolasyonu için tam yürütme ile sunucu yeniden başlatma testi açık."
+    },
+    {
+      "scenario": "TC-A-05",
+      "status": "Kısmi",
+      "observed": "Ödenmeden teslim HTTP 409 ile engellendi. 1.800 TL sentetik ödeme kaydından sonra teslim tamamlandı. Ret sonrasında tamirsiz iade durumu görüldü.",
+      "pending": "Tamiri süren serviste teslim düğmesi görünmedi. Terminal kilidi, iade sonrası gelir değişimi ve tamir sırasında sunucu reddi ayrıca doğrulanmadı."
+    },
+    {
+      "scenario": "TC-A-06",
+      "status": "Stok adımı Pass",
+      "observed": "PRD-04 manuel ve AI aramasında Elenenler bölümünde. Stok 1, gereken 2. Yalnız stokta olanlar kutusu hâlâ görünüyor.",
+      "pending": "TC-A-06’nın diğer donanım ve karşılaştırma alt adımları bu tekrar testinde kapatılmadı."
+    },
+    {
+      "scenario": "TC-A-07",
+      "status": "Kısmi",
+      "observed": "Bellek filtresi 7 benzer kayıt gösterdi. Boş yazılım/masaüstü filtresinde veri yetersizliği uyarısı görüldü.",
+      "pending": "Kontrollü üç kayıtla beklenen ortalama, AI kesintisi ve zaman aşımı açık."
+    },
+    {
+      "scenario": "TC-A-08",
+      "status": "Kısmi",
+      "observed": "Yönetici istatistikleri açtı ve müşteri aynı yönetim ekranına erişemedi. Sentetik ürün ve cihaz katalogda yer aldı. Eksik RAM bilgisiyle arama Emin değilim gösterdi.",
+      "pending": "Teslim ve iade örnekleriyle kontrollü gelir/sayaç karşılaştırması açık."
+    }
+  ]
+}

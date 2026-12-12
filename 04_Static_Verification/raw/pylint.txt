@@ -1,5 +1,7 @@
-$ python -m pylint src/app
+$ .venv/Scripts/python.exe -m pylint src/app
 
 --------------------------------------------------------------------
 Your code has been rated at 10.00/10 (previous run: 10.00/10, +0.00)
+
 [exit 0]
+

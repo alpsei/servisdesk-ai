@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from itertools import zip_longest
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
@@ -59,14 +60,26 @@ def _detail_page(request, user, db, tracking_no, status_code=200, **ctx):
 
 
 def _run(
-    request: Request, user: User, db: Session, tracking_no: str, success: str, action: Callable
+    request: Request,
+    user: User,
+    db: Session,
+    tracking_no: str,
+    success: str,
+    action: Callable,
+    quote_form: dict | None = None,
 ):
     """Eylemi çalıştırır; alan hatasında sayfayı açıklayıcı iletiyle (kayıt değişmeden) gösterir."""
     try:
         action()
     except DomainError as exc:
         return _detail_page(
-            request, user, db, tracking_no, status_code=_error_status(exc), error=str(exc)
+            request,
+            user,
+            db,
+            tracking_no,
+            status_code=_error_status(exc),
+            error=str(exc),
+            quote_form=quote_form,  # girilen değerler formda kalır (DEF-04)
         )
     request.session["flash"] = success
     return _go(f"/services/{tracking_no}")
@@ -213,6 +226,8 @@ def _parse_lines(codes: list[str], quantities: list[str]) -> list[tuple[str, int
     for code, qty in zip(codes, quantities, strict=False):
         if not code.strip() and not qty.strip():
             continue  # boş satır
+        if not code.strip():
+            raise ValidationError("Ürün kodu zorunludur.")
         try:
             lines.append((code.strip(), int(qty.strip())))
         except ValueError as exc:
@@ -242,8 +257,19 @@ def quote(
             submit=True,
         )
 
+    entered = {
+        "rows": list(zip_longest(product_code, qty, fillvalue=""))[:QUOTE_ROWS],
+        "labor": labor,
+        "discount": discount,
+    }
     return _run(
-        request, user, db, tracking_no, "Teklif kaydedildi ve müşteri onayına gönderildi.", action
+        request,
+        user,
+        db,
+        tracking_no,
+        "Teklif kaydedildi ve müşteri onayına gönderildi.",
+        action,
+        quote_form=entered,
     )
 
 

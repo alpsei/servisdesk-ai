@@ -96,14 +96,13 @@ def test_budget_boundary_equal_accepted_one_kurus_over_rejected(db):
 @pytest.mark.req("FR-14")
 @pytest.mark.level("integration")
 @pytest.mark.supporting("LLM/niyet çıkarımı adımı yok; yalnız kurallar + gerçek DB")
-def test_in_stock_only_excludes_insufficient_stock_with_reason(db):
-    """AC-10.3: PRD-04 stok 1; 2 adet gerekir → 'stokta olan' isteğinde elenir."""
-    result = find(db, device_code="DEV-01", category="RAM", target_gb_text="32", in_stock_only=True)
+def test_insufficient_stock_excluded_with_reason(db):
+    """AC-10.3: PRD-04 stok 1; 2 adet gerekir → her zaman elenir (CR-01, UAT TC-A-06)."""
+    result = find(db, device_code="DEV-01", category="RAM", target_gb_text="32")
     assert statuses(result)["PRD-04"] is ListingStatus.EXCLUDED_STOCK
     row = next(r for r in result.excluded if r.item.code == "PRD-04")
-    assert any("stokta 1" in t for t in row.reasons)
-    without = find(db, device_code="DEV-01", category="RAM", target_gb_text="32")
-    assert "PRD-04" in listed(without)  # filtre yoksa yalnız bilgi
+    assert "Stok yetersiz (stok 1, gereken 2)" in row.reasons
+    assert "PRD-04" not in listed(result)
 
 
 @pytest.mark.req("FR-10", "FR-13", "BR-13")
@@ -194,7 +193,7 @@ RULE_VERIFIABLE = {
     "Q-11": dict(device_code="DEV-10", category="RAM", target_gb_text="16"),
     "Q-12": dict(device_code="DEV-01", category="RAM", target_gb_text="32", budget_text="5000"),
     "Q-14": dict(device_code="DEV-01", category="RAM", target_gb_text="32", budget_text="5000"),
-    "Q-16": dict(device_code="DEV-01", category="RAM", target_gb_text="32", in_stock_only=True),
+    "Q-16": dict(device_code="DEV-01", category="RAM", target_gb_text="32"),
     "Q-17": dict(device_code="XY-9999", category="RAM", target_gb_text="16"),
 }
 

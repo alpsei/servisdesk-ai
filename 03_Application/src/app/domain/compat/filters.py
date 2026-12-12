@@ -28,11 +28,14 @@ def filter_status(
     stock: int,
     qty: int,
     budget_kurus: int | None = None,
-    in_stock_only: bool = False,
 ) -> ListingStatus:
-    """Yalnız UYUMLU adaylar için çağrılır. Bütçe önce, stok sonra denetlenir."""
+    """Yalnız UYUMLU adaylar için çağrılır. Bütçe önce, stok sonra denetlenir.
+
+    Stok yeterliliği (stok >= gereken adet) HER ZAMAN uygunluk koşuludur (AC-10.3); manuel arama,
+    AI arama ve test edilen tek kural budur. Kullanıcı "stokta olanlar" demese de yetersiz stoklu
+    ürün "Uygun" olamaz."""
     if not within_budget(total_kurus, budget_kurus):
         return ListingStatus.EXCLUDED_BUDGET
-    if in_stock_only and not has_stock(stock, qty):
+    if not has_stock(stock, qty):
         return ListingStatus.EXCLUDED_STOCK
     return ListingStatus.LISTED

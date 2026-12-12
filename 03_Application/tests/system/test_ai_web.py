@@ -228,11 +228,11 @@ def test_ai_and_manual_search_all_scenarios_budget_stock_special_chars(
     assert "PRD-05" not in _listed(ai_short)
 
     # 7) stok 1 / adet 2: yetersiz stok listelenmez
-    assert products["PRD-04"].stock == 1 and "PRD-04" in _listed(manual_page)  # stok kısıtsız: var
-    manual_stock = _manual(client, device="DEV-01", target_gb="32", in_stock="on").text
+    assert products["PRD-04"].stock == 1 and "PRD-04" not in _listed(manual_page)  # bayraksız da
+    manual_stock = _manual(client, device="DEV-01", target_gb="32").text
     ai_stock = _ai(
-        app, client, csrf_from, "stokta olan 32 GB RAM", intent={**RAM32, "in_stock_only": True}
-    ).text
+        app, client, csrf_from, "32 GB RAM", intent=RAM32
+    ).text  # in_stock_only bayrağı OLMADAN (UAT TC-A-06)
     assert "PRD-04" not in _listed(manual_stock) and "PRD-04" not in _listed(ai_stock)
 
     # 8) özel karakterler hata vermez (500 yok); tablo yerinde

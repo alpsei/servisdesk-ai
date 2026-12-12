@@ -21,7 +21,7 @@
 {% if audit %}
 <table class="table">
   <thead><tr><th>Zaman</th><th>Kullanıcı no</th><th>Değişiklik</th></tr></thead>
-  <tbody>{% for e in audit %}<tr><td>{{ e.at }}</td><td>{{ e.user_id }}</td><td>{{ describe(e) }}</td></tr>{% endfor %}</tbody>
+  <tbody>{% for e in audit %}<tr><td>{{ e.at|local_dt }}</td><td>{{ e.user_id }}</td><td>{{ describe(e) }}</td></tr>{% endfor %}</tbody>
 </table>
 {% else %}<p class="muted">Henüz değişiklik yok.</p>{% endif %}
 <p><a href="/catalog">← Kataloğa dön</a></p>

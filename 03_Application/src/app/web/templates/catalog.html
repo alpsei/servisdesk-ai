@@ -56,7 +56,7 @@
 {% endif %}
 {% if events %}
 <h2>Son katalog işlemleri</h2>
-<ul>{% for e in events %}<li>{{ e.at }} · {{ e.code }} · {{ {"CREATE": "oluşturuldu", "DEACTIVATE": "pasife alındı", "REACTIVATE": "etkinleştirildi"}[e.action] }}</li>{% endfor %}</ul>
+<ul>{% for e in events %}<li>{{ e.at|local_dt }} · {{ e.code }} · {{ {"CREATE": "oluşturuldu", "DEACTIVATE": "pasife alındı", "REACTIVATE": "etkinleştirildi"}[e.action] }}</li>{% endfor %}</ul>
 {% endif %}
 {% endif %}
 <p><a href="/search">Cihazıma uyumlu donanım ara →</a></p>
