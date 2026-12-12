@@ -1,17 +1,17 @@
-$ python -m bandit -r src/app
+$ .venv/Scripts/python.exe -m bandit -r src/app
 [main]	INFO	profile include tests: None
 [main]	INFO	profile exclude tests: None
 [main]	INFO	cli include tests: None
 [main]	INFO	cli exclude tests: None
 [main]	INFO	running on Python 3.12.10
 Working... ---------------------------------------- 100% 0:00:00
-Run started:2026-12-12 12:38:03.814235+00:00
+Run started:2026-12-12 13:39:31.247650+00:00
 
 Test results:
 	No issues identified.
 
 Code scanned:
-	Total lines of code: 5241
+	Total lines of code: 5284
 	Total lines skipped (#nosec): 0
 	Total potential issues skipped due to specifically being disabled (e.g., #nosec BXXX): 3
 
@@ -28,3 +28,4 @@ Run metrics:
 		High: 0
 Files skipped (0):
 [exit 0]
+
