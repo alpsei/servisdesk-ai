@@ -4,13 +4,21 @@ Kullanım (03_Application/ içinden; önce testler çalıştırılmış olmalı)
 
     python -m pytest tests            # results.json'u üretir (betik pytest çalıştırmaz)
     python tools/update_test_docs.py
+    python tools/update_test_docs.py --version v1.1   # sürüm etiketini elle belirle
+
+Sürüm etiketi: varsayılan olarak results.json satırlarındaki `version` alanıdır; conftest bunu
+`git describe --tags --abbrev=0` (en yakın etiket) ile üretir. Etiketli sürümden sonraki bir
+dalda bu hâlâ eski etiketi (örn. v1.0) verir; böyle durumda `--version` ile geçersiz kılın.
+Başka bir çalışma ağacında (worktree) üretilen sonuç için `--results <yol>/results.json` verin.
 
 Ne yazar:
   * Test_Cases.xlsx  -> 'Yürütme' sayfası: tasarımdaki HER TC için bir satır (Sürüm, Commit SHA,
     Tarih, Gerçek sonuç, Durum, Kanıt, Not). results.json'da kaydı olmayan TC = "Not Run".
     Aynı (Test ID, Sürüm) çiftinin eski satırı değiştirilir; başka sürümlerin satırları korunur.
-  * Traceability_Matrix.xlsx -> 'Gereksinimler' ve 'İş Kuralları' sayfalarının SAĞINA yeni
-    sütunlar (TC sonuçları, Kapsam durumu); mevcut sütunlara (v1.0/v1.1 sonuç dahil) dokunulmaz.
+  * Traceability_Matrix.xlsx -> 'Gereksinimler' ve 'İş Kuralları' sayfalarında sürüme özel
+    sütunlar: "<sürüm> sonuç" (iskeletteki v1.0/v1.1 sonuç sütunu) ve "<sürüm> kapsam"; ayrıca
+    son çalıştırılan sürümü yansıtan "TC sonuçları" / "Kapsam durumu". Diğer sürümün
+    sütunları korunur.
     Yeni 'Sonuç Özeti' sayfası her çalıştırmada yeniden kurulur.
 Orijinaller, git'e girmeyen `.local_backups/` klasörüne zaman damgasıyla yedeklenir.
 
@@ -284,10 +292,15 @@ def _ensure_columns(ws: Worksheet, headers: tuple[str, ...]) -> dict[str, int]:
 
 
 def update_matrix_sheet(
-    ws: Worksheet, status_of: dict[str, str], id_header: str, desc_header: str
+    ws: Worksheet,
+    status_of: dict[str, str],
+    id_header: str,
+    desc_header: str,
+    version: str | None = None,
 ) -> list[dict]:
     """Bir izlenebilirlik sayfasını doldurur; her satır için {id, desc, tcs, coverage} döner."""
     cols = _ensure_columns(ws, MATRIX_NEW_HEADERS)
+    version_cols = _ensure_columns(ws, (f"{version} sonuç", f"{version} kapsam")) if version else {}
     ids_col = cols["Test ID'leri"]
     rows = []
     for r in range(2, ws.max_row + 1):
@@ -303,6 +316,19 @@ def update_matrix_sheet(
             value=", ".join(f"{t}: {s}" for t, s in zip(tcs, statuses, strict=True)),
         )
         ws.cell(row=r, column=cols["Kapsam durumu"], value=cover)
+        if version:  # sürüme özel sütunlar: başka sürümün sütunlarına dokunulmaz
+            ws.cell(
+                row=r,
+                column=version_cols[f"{version} sonuç"],
+                value=", ".join(f"{t}: {s}" for t, s in zip(tcs, statuses, strict=True)),
+            )
+            ws.cell(row=r, column=version_cols[f"{version} kapsam"], value=cover)
+            for header in (f"{version} sonuç", f"{version} kapsam"):
+                _wrap(ws.cell(row=r, column=version_cols[header]))
+            _paint(
+                ws.cell(row=r, column=version_cols[f"{version} kapsam"]),
+                {"Tam": "Pass", "Kısmi": "Partial", "Kapsanmamış": "Not Run"}[cover],
+            )
         for header in MATRIX_NEW_HEADERS:
             _wrap(ws.cell(row=r, column=cols[header]))
         _paint(
@@ -408,6 +434,8 @@ def execute(args: argparse.Namespace) -> int:
     rows = load_results(Path(args.results))
     results = aggregate(rows)
     info = run_info(rows)
+    if args.version:
+        info["version"] = args.version  # conftest'in `git describe` etiketini geçersiz kılar
     warnings = []
     head = git_head()
     if head and info["commit"] != head:
@@ -425,8 +453,10 @@ def execute(args: argparse.Namespace) -> int:
     if unknown:
         warnings.append(f"results.json'da olup Test_Cases tasarımında olmayan TC'ler: {unknown}")
     status_of = {tc: data["status"] for tc, data in results.items()}
-    reqs = update_matrix_sheet(wb_mx["Gereksinimler"], status_of, "Req ID", "Açıklama")
-    rules = update_matrix_sheet(wb_mx["İş Kuralları"], status_of, "BR ID", "Kural")
+    reqs = update_matrix_sheet(
+        wb_mx["Gereksinimler"], status_of, "Req ID", "Açıklama", info["version"]
+    )
+    rules = update_matrix_sheet(wb_mx["İş Kuralları"], status_of, "BR ID", "Kural", info["version"])
     summary = build_summary(wb_mx, counts, reqs, rules, info, warnings)
 
     if args.dry_run:
@@ -460,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--testcases", default=str(DEFAULT_TC))
     parser.add_argument("--matrix", default=str(DEFAULT_MATRIX))
     parser.add_argument("--backup-dir", default=str(DEFAULT_BACKUP))
+    parser.add_argument("--version", help="sürüm etiketi (örn. v1.1); verilmezse results.json'dan")
     parser.add_argument("--dry-run", action="store_true", help="dosyaları yazmadan özet göster")
     args = parser.parse_args(argv)
     sys.stdout.reconfigure(encoding="utf-8")  # Windows konsolunda Türkçe karakterler bozulmasın
