@@ -52,9 +52,9 @@ queries:
     device_code: DEV-06   # 750 W (8-pin x3 + 16-pin x1), kasa 410 mm
     kategori: uyumlu
     beklenen_karar: UYUMLU
-    beklenen_urun_kodlari: [PRD-34, PRD-35, PRD-37, PRD-38, PRD-40]   # PRD-36 (850 W) uyumsuz; PRD-39 konnektör NULL -> belirsiz, listelenmez
+    beklenen_urun_kodlari: [PRD-34, PRD-35, PRD-37, PRD-38]   # PRD-36 (850 W) uyumsuz; PRD-39 konnektör NULL -> belirsiz; PRD-40 stok 0 -> "Stok yetersiz" (CR-01, v1.1), listelenmez
     kaynak_gerekli: true
-    notlar: "GPU uyumlu örnek (FR-13); tablo ve motor kurallarından türetildi (PRD-40 stok 0: stok bilgisi gösterilir); seed sonrası motor çıktısıyla doğrulanacak"
+    notlar: "GPU uyumlu örnek (FR-13); tablo ve motor kurallarından türetildi (PRD-40 stok 0: v1.1 CR-01 sonrası 'Stok yetersiz' ile elenir); seed sonrası motor çıktısıyla doğrulanacak"
 
   # ---- Uyumsuz (4) ----
   - id: Q-05

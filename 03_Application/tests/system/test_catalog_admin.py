@@ -250,7 +250,6 @@ def test_deactivated_product_disappears_but_history_stays_intact_and_can_be_reac
             budget_text="",
             target_gb_text="32",
             mode="add",
-            in_stock_only=False,
         )
         assert not search.listed and not search.uncertain
         # geçmiş teklif tutarı ve servis kaydı bozulmadı
@@ -297,7 +296,6 @@ def test_deactivated_device_is_hidden_from_lists_and_search(app, flow):
             budget_text="",
             target_gb_text="32",
             mode="add",
-            in_stock_only=False,
         )
         assert result.device is None and not result.listed
 

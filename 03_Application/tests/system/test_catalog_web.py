@@ -158,8 +158,7 @@ def test_search_page_shows_budget_stock_uncertain_and_incompatible_with_reasons(
     page = customer.get(base + "&budget=5000").text
     assert "PRD-01" in page and "4.900,00 TL" in page and "5.000,00 TL" in page
     assert "Bütçeyi aşıyor" in page and "5.001,00 TL" in page  # PRD-03 neden ile elenir
-    stock = customer.get(base + "&in_stock=1").text
-    assert "Stok yetersiz" in stock and "stokta 1 adet var" in stock
+    assert "Stok yetersiz (stok 1, gereken 2)" in page  # bayraksız da elenir (CR-01)
     assert "Uyumsuz" in page and "DDR5" in page  # uyumsuz ürün nedeniyle gösterilir
     unsure = customer.get("/search?device=DEV-10&category=RAM&target_gb=16").text
     assert "Emin değilim" in unsure and "Eksik veri" in unsure and "Uygun ürünler" not in unsure

@@ -200,7 +200,7 @@ def _exclusion_reason(item: PlanItem, product: Product, budget: int | None) -> t
             f"Toplam {format_tl(item.total_kurus)}, bütçe {format_tl(budget)} sınırını aşıyor.",
         )
     if item.status is ListingStatus.EXCLUDED_STOCK:
-        return (f"{item.packs} adet gerekiyor, stokta {product.stock} adet var.",)
+        return (f"Stok yetersiz (stok {product.stock}, gereken {item.packs})",)
     if item.status is ListingStatus.NO_COMBINATION:
         return ("Bu ürünle hedef kapasiteye tam olarak ulaşılamıyor (ürünler karıştırılmaz).",)
     return ()
@@ -215,7 +215,6 @@ def search_hardware(
     budget_text: str = "",
     target_gb_text: str = "",
     mode: str = "add",
-    in_stock_only: bool = False,
 ) -> HardwareSearch:
     """Cihaz + kategori + bütçe + GB ile uyumlu ürünleri listeler (LLM yok)."""
     target_gb, budget = _validate_search(category, mode, target_gb_text, budget_text)
@@ -229,7 +228,6 @@ def search_hardware(
         target_gb=target_gb,
         mode=mode,
         budget_kurus=budget,
-        in_stock_only=in_stock_only,
         support=support,
     )
     return _group_rows(result, products, budget, device, category)

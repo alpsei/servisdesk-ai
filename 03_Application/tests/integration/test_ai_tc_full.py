@@ -144,7 +144,6 @@ def test_llm_down_or_silent_gives_error_and_manual_search_and_service_creation_w
             budget_text="",
             target_gb_text="32",
             mode="add",
-            in_stock_only=False,
         )
     assert manual.listed
     # 3) servis kaydı oluşturulur

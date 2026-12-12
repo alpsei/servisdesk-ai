@@ -116,7 +116,6 @@ def plan(
     target_gb: int | None = None,
     mode: str = "add",
     budget_kurus: int | None = None,
-    in_stock_only: bool = False,
     support: Mapping[Hashable, str | None] | None = None,
 ) -> PlanResult:
     """Önce uyumluluk, sonra bütçe, sonra stok. Boş sonucun her zaman bir özeti vardır."""
@@ -132,7 +131,7 @@ def plan(
         packs, compat, status = _evaluate(category, device, product, target_gb, mode, support)
         total = packs * product.price_kurus
         if status is None:
-            status = filter_status(total, product.stock, packs, budget_kurus, in_stock_only)
+            status = filter_status(total, product.stock, packs, budget_kurus)
         items.append(PlanItem(product.code, packs, total, status, compat))
     items.sort(key=lambda i: (i.status is not ListingStatus.LISTED, i.total_kurus, i.code))
     return PlanResult(_summarize(items), tuple(items))
