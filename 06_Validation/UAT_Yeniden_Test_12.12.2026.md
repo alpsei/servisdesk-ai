@@ -25,6 +25,6 @@
 
 > Not: Test paketindeki "Nihai kabul açık" ifadesi (`Teknik_Servis_UAT_Ek_Test_Sonuclari.pdf`) daha eski bir ifadedir; işverenin sonraki yazılı mesajıyla güncellenmiştir.
 
-**İşverenin açık sorusu:** Paylaşılan test bağlantısında `b3670df` sürümünün çalıştığının teyidi isteniyor (tünelde commit görünmüyor). Yanıt bekliyor.
+**b3670df teyidi:** Ekibimiz 12.12.2026 tarihinde `git rev-parse` (HEAD `a31d7f9`) ve `git diff --stat b3670df HEAD` ile doğruladı: aradaki fark yalnız doküman/Excel dosyaları, `03_Application` altında fark yok. Teyit işverene iletildi (12.12.2026).
 
 **Açık kalanlar:** AI kesintisi/zaman aşımı, yeniden başlatma kalıcılığı, teslim/iade gelir sayaçları, onaysız tamir başlatma negatif testi, terminal kilidi. İşverenle ortak test zamanı belirlenecek.
