@@ -1,7 +1,7 @@
 # Entegrasyon Test Raporu
 
 **Proje:** Yapay Zekâ Destekli Teknik Servis ve Müşteri Takip Sistemi
-**Hazırlayan:** Alper Serin (Geliştirici + QA)
+**Hazırlayan:** Alper Serin (Geliştirici)
 **Tarih:** 12.12.2026
 **Test edilen sürüm:** `main` @ `ff04b64` (v1.1 düzeltmeleri dahil)
 
