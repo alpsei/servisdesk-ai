@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from itertools import zip_longest
 
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
@@ -65,6 +66,7 @@ def _run(
     tracking_no: str,
     success: str,
     action: Callable,
+    quote_form: dict | None = None,
 ):
     """Eylemi çalıştırır; alan hatasında sayfayı açıklayıcı iletiyle (kayıt değişmeden) gösterir."""
     try:
@@ -77,6 +79,7 @@ def _run(
             tracking_no,
             status_code=_error_status(exc),
             error=str(exc),
+            quote_form=quote_form,  # girilen değerler formda kalır (DEF-04)
         )
     request.session["flash"] = success
     return _go(f"/services/{tracking_no}")
@@ -254,6 +257,11 @@ def quote(
             submit=True,
         )
 
+    entered = {
+        "rows": list(zip_longest(product_code, qty, fillvalue=""))[:QUOTE_ROWS],
+        "labor": labor,
+        "discount": discount,
+    }
     return _run(
         request,
         user,
@@ -261,6 +269,7 @@ def quote(
         tracking_no,
         "Teklif kaydedildi ve müşteri onayına gönderildi.",
         action,
+        quote_form=entered,
     )
 
 

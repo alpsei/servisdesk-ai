@@ -40,17 +40,18 @@
       <thead><tr><th>Ürün kodu</th><th>Adet</th></tr></thead>
       <tbody>
       {% for i in range(4) %}
-      <tr><td><input name="product_code" type="text" aria-label="Ürün kodu {{ i + 1 }}" placeholder="PRD-01"></td>
-          <td><input name="qty" type="text" inputmode="numeric" aria-label="Adet {{ i + 1 }}"></td></tr>
+      {% set row = quote_form.rows[i] if quote_form and i < quote_form.rows|length else ("", "") %}
+      <tr><td><input name="product_code" type="text" aria-label="Ürün kodu {{ i + 1 }}" placeholder="PRD-01" value="{{ row[0] }}"></td>
+          <td><input name="qty" type="text" inputmode="numeric" aria-label="Adet {{ i + 1 }}" value="{{ row[1] }}"></td></tr>
       {% endfor %}
       </tbody>
     </table>
     <div class="grid2">
       <div class="field"><label for="labor">İşçilik (TL) <span aria-hidden="true">*</span></label>
-        <input id="labor" name="labor" type="text" inputmode="decimal" required aria-required="true" aria-describedby="labor-hint">
+        <input id="labor" name="labor" type="text" inputmode="decimal" required aria-required="true" aria-describedby="labor-hint" value="{{ quote_form.labor if quote_form else '' }}">
         <p class="hint" id="labor-hint">Örn. 500,00</p></div>
       <div class="field"><label for="discount">İndirim (%)</label>
-        <input id="discount" name="discount" type="text" inputmode="decimal" value="0" aria-describedby="disc-hint">
+        <input id="discount" name="discount" type="text" inputmode="decimal" value="{{ quote_form.discount if quote_form else '0' }}" aria-describedby="disc-hint">
         <p class="hint" id="disc-hint">0 ile 30 arası.</p></div>
     </div>
     <p><button class="btn btn-primary" type="submit">Teklifi kaydet ve müşteriye gönder</button></p>

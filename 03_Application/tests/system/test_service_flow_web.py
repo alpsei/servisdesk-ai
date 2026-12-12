@@ -461,3 +461,56 @@ def test_quote_service_layer_rejects_blank_code_directly(flow):
     sf.start_diagnosis(flow.factory, flow.staff, record.tracking_no)
     with pytest.raises(ValidationError, match="Ürün kodu zorunludur"):
         sf.create_quote(flow.factory, flow.staff, record.tracking_no, [("  ", 1)], 50_000, 0)
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-04 / Issue #10 regresyonu")
+def test_quote_form_keeps_entered_values_after_error(flow, new_client, login, csrf_from):
+    code = flow.product("PRD-T4", price_kurus=75_000)
+    no, staff = _diagnosing(flow, new_client, login, csrf_from)
+    bad = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {
+            "product_code": [code, "", "PRD-YOK", ""],
+            "qty": ["3", "2", "x", ""],
+            "labor": "750,00",
+            "discount": "12",
+        },
+    )
+    assert bad.status_code == 400
+    html = bad.text
+    assert f'value="{code}"' in html and 'value="3"' in html
+    assert 'value="PRD-YOK"' in html and 'value="x"' in html
+    assert 'value="750,00"' in html and 'value="12"' in html
+    assert 'value="0"' not in html.split('name="discount"')[1].split(">")[0]  # varsayılan ezildi
+    # hata sonrası düzeltip yeniden gönderince kayıt oluşur
+    ok = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {"product_code": [code, "", "", ""], "qty": ["3", "", "", ""], "labor": "750,00"},
+    )
+    assert ok.status_code == 303 and flow.status_of(no) == "AWAITING_APPROVAL"
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-04 / Issue #10 regresyonu")
+def test_quote_form_values_are_html_escaped_on_redisplay(flow, new_client, login, csrf_from):
+    no, staff = _diagnosing(flow, new_client, login, csrf_from)
+    bad = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {
+            "product_code": ['"><script>x</script>', "", "", ""],
+            "qty": ["1", "", "", ""],
+            "labor": "5",
+        },
+    )
+    assert "<script>x</script>" not in bad.text
