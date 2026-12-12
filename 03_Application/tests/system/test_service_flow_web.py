@@ -397,3 +397,28 @@ def test_quote_reject_endpoint_is_owner_only_and_validates_reason(
     assert post(mine, csrf_from, path, {"decision": "reject"}).status_code == 303
     assert flow.status_of(no) == "RETURNED_UNREPAIRED"
     assert post(mine, csrf_from, path, {"decision": "approve"}).status_code == 409
+
+
+@pytest.mark.tc("TC-S-11")
+@pytest.mark.req("FR-17")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-02 / Issue #8 regresyonu")
+def test_history_times_shown_in_istanbul_time_to_customer_and_staff(
+    flow, new_client, login, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    from app.services import clock
+
+    monkeypatch.setattr(clock, "now", lambda: datetime(2027, 1, 10, 7, 5, 0, tzinfo=UTC))
+    record = flow.create()
+    customer = customer_client(flow, record, new_client, login)
+    staff = staff_client(flow, new_client, login)
+
+    for page in (
+        customer.get(f"/my/services/{record.tracking_no}"),
+        staff.get(f"/services/{record.tracking_no}"),
+    ):
+        assert page.status_code == 200
+        assert "10.01.2027 10:05" in page.text  # UTC 07:05 -> Europe/Istanbul 10:05
+        assert "2027-01-10T07:05" not in page.text  # ham ISO/UTC gösterilmez
