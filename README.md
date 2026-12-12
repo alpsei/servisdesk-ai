@@ -30,7 +30,7 @@ Yazılım Doğrulama ve Geçerleme (V&V) dersi final projesi — 2026–2027 Gü
 | Etiket | Commit | İçerik |
 |---|---|---|
 | `v1.0` | `9dcafd1` | İlk teslim: `feat/final-fixes` (PR #6) birleşimi. UAT ön testi bu sürümde yapıldı. |
-| `v1.1` | `7f53327` | `v1.0` + CR-01 (stok yeterliliği, FR-14 / AC-10.3, `325df5f`) + DEF-01…DEF-04 düzeltmeleri (`93811e8`, `f5b4dff`, `21a3611`, `9e962a0`) + doküman/rapor eklemeleri. |
+| `v1.1` | v1.1 etiketinin gösterdiği commit (`git rev-parse v1.1^{commit}`) | `v1.0` + CR-01 (stok yeterliliği, FR-14 / AC-10.3, `325df5f`) + DEF-01…DEF-04 düzeltmeleri (`93811e8`, `f5b4dff`, `21a3611`, `9e962a0`) + doküman/rapor eklemeleri. |
 
 ## Gereksinimler
 
@@ -153,3 +153,10 @@ Ham araç çıktıları ve yorum: `04_Static_Verification/`.
 
 Koşuların sonuçları: <https://github.com/alpsei/servisdesk-ai/actions> (her koşuda yeşil/kırmızı durum ve artefaktlar). Örnek başarılı koşu (`main`, `7f53327`): <https://github.com/alpsei/servisdesk-ai/actions/runs/49009356283>.
 
+### Kontrollü başarısız ve başarılı çalışma (yönerge)
+
+- **Dal:** `ci/kontrollu-basarisiz-ornek` (`main`'e birleştirilmedi, merge edilmeyecek).
+- **Koşu #54, commit `4bf25ab`: KIRMIZI.** `tests/unit/test_pricing.py::test_golden_example_2x750_plus_500_labor_10_percent` testinin beklentisi bilinçli olarak `180_000` → `190_000` yapıldı; CI bu testte başarısız oldu (uygulama kodu değişmedi).
+- **Koşu #55, commit `2e6fccf`: YEŞİL.** Aynı değişiklik `git revert` ile geri alındı, CI geçti.
+- **Bağlantı:** <https://github.com/alpsei/servisdesk-ai/actions?query=branch%3Aci%2Fkontrollu-basarisiz-ornek>
+- **Anlamı:** CI hatayı yakalıyor ve düzelince yeşile dönüyor; bu kontrollü bir örnektir, gerçek hata değildir.
