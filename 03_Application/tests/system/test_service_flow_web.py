@@ -422,3 +422,42 @@ def test_history_times_shown_in_istanbul_time_to_customer_and_staff(
         assert page.status_code == 200
         assert "10.01.2027 10:05" in page.text  # UTC 07:05 -> Europe/Istanbul 10:05
         assert "2027-01-10T07:05" not in page.text  # ham ISO/UTC gösterilmez
+
+
+def _diagnosing(flow, new_client, login, csrf_from):
+    record = flow.create()
+    staff = staff_client(flow, new_client, login)
+    assert post(staff, csrf_from, f"/services/{record.tracking_no}/diagnosis").status_code == 303
+    return record.tracking_no, staff
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-03 / Issue #9 regresyonu")
+def test_quote_line_with_quantity_but_blank_product_code_gives_clear_message(
+    flow, new_client, login, csrf_from
+):
+    no, staff = _diagnosing(flow, new_client, login, csrf_from)
+    bad = post(
+        staff,
+        csrf_from,
+        f"/services/{no}/quote",
+        {"product_code": ["", "", "", ""], "qty": ["2", "", "", ""], "labor": "500,00"},
+    )
+    assert bad.status_code == 400 and "Ürün kodu zorunludur" in bad.text
+    assert "Ürün bulunamadı" not in bad.text
+    assert flow.status_of(no) == "DIAGNOSING"  # teklif oluşmadı
+
+
+@pytest.mark.tc("TC-S-04")
+@pytest.mark.req("FR-06")
+@pytest.mark.level("system")
+@pytest.mark.supporting("DEF-03 / Issue #9 regresyonu")
+def test_quote_service_layer_rejects_blank_code_directly(flow):
+    from app.domain.errors import ValidationError
+
+    record = flow.create()
+    sf.start_diagnosis(flow.factory, flow.staff, record.tracking_no)
+    with pytest.raises(ValidationError, match="Ürün kodu zorunludur"):
+        sf.create_quote(flow.factory, flow.staff, record.tracking_no, [("  ", 1)], 50_000, 0)

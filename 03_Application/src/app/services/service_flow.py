@@ -250,6 +250,8 @@ def start_diagnosis(factory: Factory, actor: User, tracking_no: str) -> None:
 def _priced_products(db: Session, lines: list[tuple[str, int]]) -> list[tuple[Product, int]]:
     found = []
     for code, qty in lines:
+        if not (code or "").strip():
+            raise ValidationError("Ürün kodu zorunludur.")
         product = db.scalars(
             select(Product).where(Product.code == code, Product.is_active.is_(True))
         ).first()
